@@ -4,30 +4,46 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
+<meta name="theme-color" content="#0d100e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Atelier BTS">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Fiches atelier Bike Trott Store</title>
 <style>
 :root{
-  --bg:#f3f4f7; --surface:#ffffff; --ink:#12151c; --muted:#5d6472; --line:#d9dce4;
-  --accent:#1f3fd6; --accent-ink:#ffffff; --accent-soft:#e6eaff;
-  --todo:#9a5b00; --todo-soft:#fff1d6; --ready:#0f7a41; --ready-soft:#dcf5e6; --done:#5d6472; --done-soft:#e9ebf0; --warn:#b3261e;
+  --bg:#f4f6f4; --surface:#ffffff; --ink:#0f1712; --muted:#55625a; --line:#dde5df;
+  --accent:#3ccf5f; --accent-ink:#0d100e; --accent-text:#15803d; --accent-soft:#e3f6e8;
+  --todo:#9a5b00; --todo-soft:#fff1d6; --piece:#6d28d9; --piece-soft:#efe7ff; --ready:#15803d; --ready-soft:#dcf5e6; --called:#1d4ed8; --called-soft:#e0e8ff; --done:#55625a; --done-soft:#e9ece9; --warn:#b3261e;
+  --bar:#0d100e;
   --body:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   color-scheme:light;
 }
 @media (prefers-color-scheme:dark){
   :root{
-    --bg:#0e1118; --surface:#171b25; --ink:#eef0f6; --muted:#9aa2b3; --line:#2b3140;
-    --accent:#8ea2ff; --accent-ink:#0b1030; --accent-soft:#222a4d;
-    --todo:#ffc766; --todo-soft:#3a2c0e; --ready:#5fdc97; --ready-soft:#12331f; --done:#9aa2b3; --done-soft:#232836; --warn:#ff8a80;
+    --bg:#0d100e; --surface:#151b17; --ink:#e9efe9; --muted:#a7b3aa; --line:#263029;
+    --accent:#3ccf5f; --accent-ink:#0d100e; --accent-text:#5fd97a; --accent-soft:#173d22;
+    --todo:#ffc766; --todo-soft:#3a2c0e; --piece:#c4a5ff; --piece-soft:#2a1f45; --ready:#5fdc97; --ready-soft:#12331f; --called:#9db4ff; --called-soft:#1c2647; --done:#a7b3aa; --done-soft:#222a24; --warn:#ff8a80;
+    --bar:#060807;
     color-scheme:dark;
   }
 }
 *{box-sizing:border-box}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.45}
-main{max-width:620px;margin:0 auto;padding:20px 16px 48px;display:flex;flex-direction:column;gap:16px}
+.appbar{background:var(--bar);color:#e9efe9;padding:calc(env(safe-area-inset-top) + 14px) 16px 14px}
+.appbar .in{max-width:620px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px}
+.logo img{width:48px;height:48px;border-radius:12px;background:#fff;display:block;flex:none}
+.appbar .meta{color:#a7b3aa}
+.appbar button{background:transparent;color:#e9efe9;border-color:#3a463d}
+main{max-width:620px;margin:0 auto;padding:16px 16px 48px;display:flex;flex-direction:column;gap:16px}
 [hidden]{display:none!important}
-.brand{font-weight:800;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
-h1{font-weight:800;font-size:24px;line-height:1.15;margin:4px 0 0}
+.brand{font-weight:800;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:#3ccf5f}
+h1{font-weight:800;font-size:22px;line-height:1.15;margin:2px 0 0;color:#ffffff}
 h2{font-weight:700;font-size:15px;margin:0}
 .head{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap}
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px}
@@ -35,7 +51,7 @@ label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:14px}
 input,textarea{font:inherit;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
 textarea{min-height:92px;resize:vertical}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-button,a.btn{font:inherit;font-weight:600;border-radius:10px;padding:10px 14px;cursor:pointer;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);text-decoration:none;text-align:center;display:inline-block}
+button,a.btn,span.btn{font:inherit;font-weight:600;border-radius:10px;padding:10px 14px;cursor:pointer;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);text-decoration:none;text-align:center;display:inline-block}
 button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
 button.ready{background:var(--ready);border-color:var(--ready);color:var(--surface);font-weight:700}
 button.danger{color:var(--warn)}
@@ -45,10 +61,22 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 .wrap{display:flex;gap:8px;flex-wrap:wrap}
 .nav{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .nav button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
-.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.tabs button{padding:10px 6px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px}
+.tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+@media (max-width:620px){.tabs{grid-template-columns:repeat(3,1fr)}}
+.tabs button{padding:10px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;line-height:1.2}
 .tabs button b{font-size:22px;font-variant-numeric:tabular-nums}
-.tabs button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.tabs button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--ink)}
+select{font:inherit;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.photos-in{display:flex;flex-direction:column;gap:8px}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap}
+.thumbs img{width:84px;height:84px;object-fit:cover;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+.thumbs a{display:block}
+.thumb{position:relative}
+.thumb button{position:absolute;top:-8px;right:-8px;width:28px;height:28px;padding:0;border-radius:999px;font-size:14px;line-height:1;background:var(--surface)}
+.file-btn{position:relative;overflow:hidden}
+.file-btn input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.hint{color:var(--muted);font-size:13px;margin:0}
 .totals{gap:0;padding:6px 16px}
 .totals div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}
 .totals div:last-child{border-bottom:0}
@@ -57,14 +85,14 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 .euro{display:flex;align-items:center;gap:8px;font-weight:700}
 .list{display:flex;flex-direction:column;gap:12px}
 .card{background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px}
-.card.encours{border-left-color:var(--todo)} .card.pret{border-left-color:var(--ready)} .card.rappele{border-left-color:var(--done)}
+.card.encours{border-left-color:var(--todo)} .card.piece{border-left-color:var(--piece)} .card.pret{border-left-color:var(--ready)} .card.rappele{border-left-color:var(--called)} .card.termine{border-left-color:var(--done)}
 .top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap}
 .who{font-weight:700;font-size:17px;overflow-wrap:anywhere}
 .pill{font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;white-space:nowrap}
-.pill.paid{background:var(--accent-soft);color:var(--accent)}
+.pill.paid{background:var(--accent-soft);color:var(--accent-text)}
 .pay{display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line);padding-top:10px}
 .pills{display:flex;gap:6px;flex-wrap:wrap}
-.pill.encours{background:var(--todo-soft);color:var(--todo)} .pill.pret{background:var(--ready-soft);color:var(--ready)} .pill.rappele{background:var(--done-soft);color:var(--done)}
+.pill.encours{background:var(--todo-soft);color:var(--todo)} .pill.piece{background:var(--piece-soft);color:var(--piece)} .pill.pret{background:var(--ready-soft);color:var(--ready)} .pill.rappele{background:var(--called-soft);color:var(--called)} .pill.termine{background:var(--done-soft);color:var(--done)}
 .meta{color:var(--muted);font-size:14px;overflow-wrap:anywhere}
 .amount{font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
 .work{white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
@@ -74,23 +102,25 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 .week strong{text-align:center;flex:1}
 @media (max-width:400px){.row{grid-template-columns:1fr}h1{font-size:21px}}
 @media print{
-  .noprint,.actions{display:none!important}
+  .noprint,.actions,.appbar{display:none!important}
   body{background:#fff;color:#000} .card,.panel{border-color:#999;break-inside:avoid}
 }
 </style>
 </head>
 <body>
-<main>
-  <div class="head">
-    <header>
-      <div class="brand">Bike Trott Store</div>
-      <h1>Fiches atelier</h1>
+<div class="appbar">
+  <div class="in">
+    <header class="logo">
+      <img src="logo.png" alt="Logo Bike Trott Store" width="48" height="48">
+      <div><div class="brand">Bike Trott Store</div><h1>Fiches atelier</h1></div>
     </header>
-    <div class="noprint" id="userBox" hidden>
+    <div class="noprint wrap" id="userBox" hidden style="align-items:center">
       <span class="meta" id="userMail"></span>
       <button type="button" class="small" id="logout">Se déconnecter</button>
     </div>
   </div>
+</div>
+<main>
 
   <p class="msg" id="boot">Chargement…</p>
 
@@ -117,8 +147,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
     <div id="v-atelier" style="display:flex;flex-direction:column;gap:16px">
       <div class="tabs" id="tabs">
         <button type="button" data-f="encours" aria-pressed="true"><b id="n-encours">0</b>En cours</button>
+        <button type="button" data-f="piece" aria-pressed="false"><b id="n-piece">0</b>Attente de pièce</button>
         <button type="button" data-f="pret" aria-pressed="false"><b id="n-pret">0</b>À rappeler</button>
         <button type="button" data-f="rappele" aria-pressed="false"><b id="n-rappele">0</b>Client prévenu</button>
+        <button type="button" data-f="termine" aria-pressed="false"><b id="n-termine">0</b>Terminé</button>
       </div>
 
       <section class="panel totals" id="totals" hidden aria-label="Montants">
@@ -150,9 +182,60 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
         <label for="f-price">Prix en euros
           <span class="euro"><input id="f-price" type="text" inputmode="decimal" placeholder="85"><span aria-hidden="true">€</span></span>
         </label>
+        <label for="f-presta">Ajouter une prestation
+          <select id="f-presta">
+            <option value="">Choisir une prestation…</option>
+            <optgroup label="Diagnostic">
+              <option value="Diagnostic">Diagnostic</option>
+              <option value="Diagnostic batterie">Diagnostic batterie</option>
+              <option value="Diagnostic électrique">Diagnostic électrique</option>
+            </optgroup>
+            <optgroup label="Pneus et roues">
+              <option value="Changement de pneu">Changement de pneu</option>
+              <option value="Changement de chambre à air">Changement de chambre à air</option>
+              <option value="Réparation crevaison">Réparation crevaison</option>
+              <option value="Changement de jante">Changement de jante</option>
+              <option value="Roulements de roue">Roulements de roue</option>
+            </optgroup>
+            <optgroup label="Freins">
+              <option value="Changement de plaquettes">Changement de plaquettes</option>
+              <option value="Réglage des freins">Réglage des freins</option>
+              <option value="Purge frein hydraulique">Purge frein hydraulique</option>
+              <option value="Changement câble de frein">Changement câble de frein</option>
+              <option value="Changement disque de frein">Changement disque de frein</option>
+            </optgroup>
+            <optgroup label="Électrique">
+              <option value="Contrôleur">Contrôleur</option>
+              <option value="Remplacement batterie">Remplacement batterie</option>
+              <option value="Remplacement moteur">Remplacement moteur</option>
+              <option value="Changement écran">Changement écran</option>
+              <option value="Changement accélérateur / gâchette">Changement accélérateur / gâchette</option>
+              <option value="Éclairage / clignotants">Éclairage / clignotants</option>
+              <option value="Câblage / connectique">Câblage / connectique</option>
+              <option value="Chargeur">Chargeur</option>
+            </optgroup>
+            <optgroup label="Entretien et réglages">
+              <option value="Entretien complet">Entretien complet</option>
+              <option value="Réglage direction / jeu">Réglage direction / jeu</option>
+              <option value="Serrage général">Serrage général</option>
+              <option value="Suspension / amortisseurs">Suspension / amortisseurs</option>
+              <option value="Paramétrage / mise à jour">Paramétrage / mise à jour</option>
+              <option value="Customisation">Customisation</option>
+            </optgroup>
+          </select>
+        </label>
+        <p class="hint">Chaque prestation choisie s'ajoute à la liste des travaux. Le prix reste à remplir toi-même.</p>
         <label for="f-work">Travaux à faire
           <textarea id="f-work" placeholder="ex. changer pneu arrière, régler frein avant, vérifier contrôleur"></textarea>
         </label>
+        <div class="photos-in">
+          <span style="font-weight:600;font-size:14px">Photos de la trottinette à l'arrivée</span>
+          <div class="wrap">
+            <span class="btn file-btn" role="button">📷 Prendre / ajouter des photos<input id="f-photos" type="file" accept="image/*" capture="environment" multiple aria-label="Prendre ou ajouter des photos"></span>
+          </div>
+          <p class="hint">Rayures, choc, pièce manquante… Les photos sont réduites automatiquement. 6 photos maximum par fiche.</p>
+          <div class="thumbs" id="f-thumbs"></div>
+        </div>
         <p class="err" id="status" role="alert"></p>
         <div class="wrap">
           <button class="primary" type="submit" id="save">Enregistrer la fiche</button>
@@ -161,6 +244,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
       </form>
 
       <div class="list" id="list"></div>
+      <input id="add-photos" type="file" accept="image/*" capture="environment" multiple hidden>
     </div>
 
     <!-- Vue cahier -->
@@ -207,15 +291,104 @@ async function empreinte(texte){
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot, getDocs, query, where, increment } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const $ = id => document.getElementById(id);
-const LABEL = {encours:"En cours", pret:"Terminé, à rappeler", rappele:"Client prévenu"};
+const LABEL = {encours:"En cours", piece:"Attente de pièce", pret:"Terminé, à rappeler", rappele:"Client prévenu", termine:"Terminé, récupérée"};
+const STATUSES = ["encours","piece","pret","rappele","termine"];
+const SHOP = {name:"Bike Trott Store", addr:"Chaussée d'Alsemberg 144, 1060 Saint-Gilles", phone:"+32 487 91 76 96", mail:"info@biketrottstore.com", hours:"Mardi – samedi, 12h00 – 20h00", web:"biketrottstore.com"};
+const MAX_PHOTOS = 6;
+let photosCol=null, pending=[], photoCache={}, photoOpen=null, addPhotosFor=null, photoNote="";
 const paidTotal = f => (num(f.paidCash)||0)+(num(f.paidCard)||0);
 const sumOf = (list,key) => list.reduce((t,f)=>t+(num(f[key])||0),0);
 let payOpen=null, payDraft={cash:"",carte:""};
 const EMPTY = {encours:"Aucune réparation en cours. Ajoutez une fiche quand un client dépose sa trottinette.",
-               pret:"Personne à rappeler pour l'instant.", rappele:"Aucun client prévenu pour l'instant."};
+               piece:"Aucune trottinette en attente de pièce.",
+               pret:"Personne à rappeler pour l'instant.", rappele:"Aucun client prévenu pour l'instant.",
+               termine:"Aucune réparation terminée pour l'instant."};
+
+// ---------- Photos ----------
+function compress(file){
+  return new Promise((ok,ko)=>{
+    const url=URL.createObjectURL(file), img=new Image();
+    img.onload=()=>{
+      const max=1100, s=Math.min(1,max/Math.max(img.width,img.height));
+      const c=document.createElement("canvas"); c.width=Math.round(img.width*s); c.height=Math.round(img.height*s);
+      c.getContext("2d").drawImage(img,0,0,c.width,c.height); URL.revokeObjectURL(url);
+      let q=0.72, data=c.toDataURL("image/jpeg",q);
+      while(data.length>700000&&q>0.35){ q-=0.1; data=c.toDataURL("image/jpeg",q); }
+      ok(data);
+    };
+    img.onerror=()=>{URL.revokeObjectURL(url);ko(new Error("image"))};
+    img.src=url;
+  });
+}
+async function readFiles(files, room){
+  const out=[];
+  for(const f of [...files].slice(0,Math.max(0,room))){ try{ out.push(await compress(f)); }catch(e){} }
+  return out;
+}
+function photoErr(e){
+  console.error(e);
+  return e&&e.code==="permission-denied"
+    ? "Les photos ne sont pas encore autorisées dans Firebase : il faut ajouter la règle « photos » (voir le fichier LISEZ-MOI)."
+    : "L'envoi des photos n'a pas marché. Vérifiez la connexion et réessayez.";
+}
+async function savePhotos(ficheId, list){
+  for(const data of list) await addDoc(photosCol,{ficheId,data,createdAt:Date.now(),createdBy:me||""});
+  if(list.length) await updateDoc(doc(col,ficheId),{photoCount:increment(list.length)});
+}
+async function loadPhotos(ficheId, force){
+  if(photoCache[ficheId]&&!force) return photoCache[ficheId];
+  const snap=await getDocs(query(photosCol,where("ficheId","==",ficheId)));
+  photoCache[ficheId]=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
+  return photoCache[ficheId];
+}
+function renderPending(){
+  $("f-thumbs").innerHTML=pending.map((p,i)=>`<span class="thumb"><img src="${p}" alt="Photo ${i+1} à ajouter"><button type="button" data-rm="${i}" aria-label="Retirer la photo ${i+1}">✕</button></span>`).join("");
+}
+
+// ---------- Bon de dépôt ----------
+function ficheNo(f){
+  const d=new Date(f.createdAt||Date.now()), p=n=>String(n).padStart(2,"0");
+  return "BTS-"+String(d.getFullYear()).slice(2)+p(d.getMonth()+1)+p(d.getDate())+"-"+String(f.id||"").slice(0,4).toUpperCase();
+}
+function bonText(f){
+  return "Bonjour"+(f.name?" "+f.name:"")+", voici le récapitulatif de votre dépôt chez "+SHOP.name+" (bon n° "+ficheNo(f)+").\n"
+    +(f.scooter?"Trottinette : "+f.scooter+"\n":"")
+    +"Travaux : "+(f.work||"")+"\n"
+    +(num(f.price)!=null?"Prix prévu : "+eur(f.price)+"\n":"")
+    +"Nous vous prévenons dès qu'elle est prête. "+SHOP.name+", "+SHOP.addr+" · "+SHOP.hours+".";
+}
+async function openBon(f){
+  const w=window.open("","_blank");
+  if(!w){ alert("Autorisez les fenêtres pop-up pour afficher le bon de dépôt."); return; }
+  w.document.write("<p style='font-family:sans-serif;padding:20px'>Préparation du bon…</p>");
+  let pics=[];
+  if(f.photoCount>0){ try{ pics=await loadPhotos(f.id); }catch(e){} }
+  const line=(k,v)=>v?`<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`:"";
+  const html=`<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bon de dépôt ${esc(ficheNo(f))}</title>
+<style>body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#0f1712;margin:0;padding:28px;max-width:760px}
+.h{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;border-bottom:3px solid #3ccf5f;padding-bottom:14px}
+.lg{display:flex;gap:12px;align-items:center}.lg img{width:64px;height:64px;display:block}
+h1{font-size:22px;margin:18px 0 4px}.no{color:#55625a;margin:0 0 16px}
+table{width:100%;border-collapse:collapse;margin:8px 0 16px}th{text-align:left;width:34%;color:#55625a;font-weight:600;padding:8px 8px 8px 0;vertical-align:top;border-bottom:1px solid #dde5df}td{padding:8px 0;border-bottom:1px solid #dde5df;white-space:pre-wrap}
+.ph{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 18px}.ph img{width:150px;height:150px;object-fit:cover;border-radius:8px;border:1px solid #dde5df}
+.note{font-size:13px;color:#3f4b43;background:#f4f6f4;border-radius:10px;padding:10px 12px}
+.sig{display:flex;gap:24px;margin-top:34px}.sig div{flex:1;border-top:1px solid #0f1712;padding-top:6px;font-size:13px;color:#55625a}
+.bar{margin-top:22px;display:flex;gap:8px}.bar button{font:inherit;font-weight:700;padding:10px 16px;border-radius:10px;border:0;background:#3ccf5f;color:#0d100e;cursor:pointer}
+@media print{.bar{display:none}body{padding:0}}</style></head><body>
+<div class="h"><div class="lg"><img src="${new URL("logo.png",location.href).href}" alt="Logo ${esc(SHOP.name)}" width="64" height="64"><div><b>${esc(SHOP.name)}</b><br><small>${esc(SHOP.addr)}</small></div></div>
+<div style="text-align:right;font-size:13px;color:#3f4b43">${esc(SHOP.phone)}<br>${esc(SHOP.mail)}<br>${esc(SHOP.hours)}</div></div>
+<h1>Bon de dépôt</h1><p class="no">N° ${esc(ficheNo(f))} · déposée le ${esc(when(f.createdAt))}</p>
+<table>${line("Client",f.name)}${line("Téléphone",f.phone)}${line("E-mail",f.mail)}${line("Trottinette",f.scooter)}${line("Travaux demandés",f.work)}${line("Prix prévu",num(f.price)!=null?eur(f.price):"")}${line("Statut",LABEL[f.status])}</table>
+${pics.length?`<b>État de la trottinette au dépôt</b><div class="ph">${pics.map(p=>`<img src="${p.data}" alt="">`).join("")}</div>`:""}
+<p class="note">Diagnostic dès 49 €, déductible si la réparation est faite chez nous. Nous vous prévenons par téléphone, WhatsApp ou e-mail dès que votre trottinette est prête.</p>
+<div class="sig"><div>Signature du client</div><div>Pour ${esc(SHOP.name)}</div></div>
+<div class="bar"><button onclick="window.print()">Imprimer ou enregistrer en PDF</button></div>
+</body></html>`;
+  w.document.open(); w.document.write(html); w.document.close();
+}
 let col=null, fiches=[], filter="encours", editing=null, confirmDel=null, loaded=false, note="", unsub=null;
 let me=null, seeTotals=false, view="atelier", weekOffset=0;
 
@@ -257,7 +430,14 @@ function readyMsg(f){
 function cardHtml(f, withActions){
   const wa=waNumber(f.phone); let a="";
   if(withActions){
-    if(f.status==="encours") a+=`<button class="ready" data-act="pret" data-id="${f.id}">Réparation terminée</button>`;
+    if(f.status==="encours"){
+      a+=`<button class="ready" data-act="pret" data-id="${f.id}">Réparation terminée</button>`;
+      a+=`<button data-act="piece" data-id="${f.id}">En attente de pièce</button>`;
+    }
+    if(f.status==="piece"){
+      a+=`<button class="primary" data-act="encours" data-id="${f.id}">Pièce reçue, reprendre</button>`;
+      a+=`<button class="ready" data-act="pret" data-id="${f.id}">Réparation terminée</button>`;
+    }
     if(f.status==="pret"){
       const m=readyMsg(f);
       if(f.phone) a+=`<a class="btn" href="tel:${esc(f.phone.replace(/[^\d+]/g,""))}">Appeler</a>`;
@@ -266,19 +446,32 @@ function cardHtml(f, withActions){
       a+=`<button class="ready" data-act="rappele" data-id="${f.id}">Client prévenu</button>`;
       a+=`<button data-act="encours" data-id="${f.id}">Remettre en cours</button>`;
     }
-    if(f.status==="rappele") a+=`<button data-act="pret" data-id="${f.id}">Remettre à rappeler</button>`;
+    if(f.status==="rappele"){
+      a+=`<button class="ready" data-act="termine" data-id="${f.id}">Client a récupéré : terminé</button>`;
+      a+=`<button data-act="pret" data-id="${f.id}">Remettre à rappeler</button>`;
+    }
+    if(f.status==="termine") a+=`<button data-act="rappele" data-id="${f.id}">Rouvrir la fiche</button>`;
     if(f.status!=="encours"&&payOpen!==f.id) a+=`<button class="primary" data-act="openpay" data-id="${f.id}">${paidTotal(f)>0?"Modifier le paiement":"Encaisser"}</button>`;
+    a+=`<button data-act="bon" data-id="${f.id}">Bon de dépôt</button>`;
+    if(wa) a+=`<a class="btn" target="_blank" rel="noopener" href="https://wa.me/${wa}?text=${encodeURIComponent(bonText(f))}">Envoyer le bon (WhatsApp)</a>`;
+    else if(f.mail) a+=`<a class="btn" href="mailto:${encodeURIComponent(f.mail)}?subject=${encodeURIComponent("Votre bon de dépôt "+ficheNo(f))}&body=${encodeURIComponent(bonText(f))}">Envoyer le bon (e-mail)</a>`;
+    a+=`<button data-act="photos" data-id="${f.id}">${f.photoCount>0?(photoOpen===f.id?"Masquer les photos":"Photos ("+f.photoCount+")"):"Ajouter des photos"}</button>`;
     a+=`<button data-act="edit" data-id="${f.id}">Modifier</button>`;
     a+= confirmDel===f.id
       ? `<button class="danger" data-act="del" data-id="${f.id}">Confirmer la suppression</button><button data-act="nodel" data-id="${f.id}">Garder</button>`
       : `<button class="danger" data-act="askdel" data-id="${f.id}">Supprimer</button>`;
   }
   return `<article class="card ${f.status}">
-    <div class="top"><div class="who">${esc(f.name||"Client sans nom")}</div><span class="pills">${paidTotal(f)>0?`<span class="pill paid">${num(f.price)!=null&&paidTotal(f)<num(f.price)?"Payé en partie":"Payé"}</span>`:""}<span class="pill ${f.status}">${LABEL[f.status]}</span></span></div>
+    <div class="top"><div class="who">${esc(f.name||"Client sans nom")} <span class="meta" style="font-weight:400;font-size:13px">${esc(ficheNo(f))}</span></div><span class="pills">${paidTotal(f)>0?`<span class="pill paid">${num(f.price)!=null&&paidTotal(f)<num(f.price)?"Payé en partie":"Payé"}</span>`:""}<span class="pill ${f.status}">${LABEL[f.status]}</span></span></div>
     <div class="meta">${[f.scooter,f.phone,f.mail].filter(Boolean).map(esc).join(" · ")}${num(f.price)!=null?` <span class="amount">· ${esc(eur(f.price))}</span>`:""}</div>
     <p class="work">${esc(f.work)}</p>
-    <div class="meta">Déposée ${esc(when(f.createdAt))}${f.readyAt?" · terminée "+esc(when(f.readyAt)):""}${f.calledAt?" · prévenu "+esc(when(f.calledAt)):""}${paidTotal(f)>0&&f.paidAt?" · encaissé "+esc(when(f.paidAt)):""}${f.createdBy?" · fiche de "+esc(f.createdBy):""}</div>
+    <div class="meta">Déposée ${esc(when(f.createdAt))}${f.readyAt?" · terminée "+esc(when(f.readyAt)):""}${f.calledAt?" · prévenu "+esc(when(f.calledAt)):""}${f.status==="termine"&&f.doneAt?" · récupérée "+esc(when(f.doneAt)):""}${paidTotal(f)>0&&f.paidAt?" · encaissé "+esc(when(f.paidAt)):""}${f.createdBy?" · fiche de "+esc(f.createdBy):""}</div>
     ${paidTotal(f)>0?`<div class="meta"><span class="amount">Payé : cash ${esc(eur(f.paidCash||0))} · carte ${esc(eur(f.paidCard||0))}</span>${num(f.price)!=null&&paidTotal(f)<num(f.price)?" · reste "+esc(eur(num(f.price)-paidTotal(f))):""}</div>`:""}
+    ${withActions&&photoOpen===f.id?`<div class="pay actions">
+      ${photoCache[f.id]?(photoCache[f.id].length?`<div class="thumbs">${photoCache[f.id].map((p,i)=>`<a href="${p.data}" target="_blank" rel="noopener"><img src="${p.data}" alt="Photo ${i+1} de la trottinette"></a>`).join("")}</div>`:`<p class="msg">Pas encore de photo.</p>`):`<p class="msg">Chargement des photos…</p>`}
+      ${photoNote?`<p class="err" role="alert">${esc(photoNote)}</p>`:""}
+      ${(f.photoCount||0)<MAX_PHOTOS?`<div class="wrap"><button class="primary" data-act="addphotos" data-id="${f.id}">📷 Ajouter des photos</button></div>`:`<p class="hint">Maximum de ${MAX_PHOTOS} photos atteint.</p>`}
+    </div>`:""}
     ${withActions&&payOpen===f.id?`<div class="pay actions">
       <label>Payé en cash (€)<input data-pay="cash" type="text" inputmode="decimal" placeholder="0" value="${esc(payDraft.cash)}"></label>
       <label>Payé par carte (€)<input data-pay="carte" type="text" inputmode="decimal" placeholder="0" value="${esc(payDraft.carte)}"></label>
@@ -300,10 +493,10 @@ function weekFiches(){
 }
 
 function render(){
-  for(const s of ["encours","pret","rappele"]) $("n-"+s).textContent=fiches.filter(f=>f.status===s).length;
+  for(const s of STATUSES) $("n-"+s).textContent=fiches.filter(f=>f.status===s).length;
   $("totals").hidden=!seeTotals;
   if(seeTotals){
-    $("t-encours").textContent=eur(total(fiches.filter(f=>f.status==="encours")));
+    $("t-encours").textContent=eur(total(fiches.filter(f=>f.status==="encours"||f.status==="piece")));
     $("t-pret").textContent=eur(total(fiches.filter(f=>f.status==="pret")));
     const today=dayKey(Date.now());
     $("t-jour").textContent=eur(total(fiches.filter(f=>f.createdAt&&dayKey(f.createdAt)===today)));
@@ -331,7 +524,7 @@ function fail(e){
   $("status").textContent = "L'enregistrement n'a pas marché. Vérifiez la connexion et réessayez.";
 }
 function resetForm(){
-  editing=null; $("form").reset(); $("formTitle").textContent="Nouvelle fiche";
+  editing=null; $("form").reset(); pending=[]; renderPending(); $("formTitle").textContent="Nouvelle fiche";
   $("save").textContent="Enregistrer la fiche"; $("cancel").hidden=true; $("status").textContent="";
 }
 
@@ -344,14 +537,47 @@ $("form").addEventListener("submit", async ev=>{
   if(rawPrice&&num(rawPrice)==null){$("status").textContent="Le prix doit être un nombre, par exemple 85 ou 85,50.";return}
   d.price=num(rawPrice);
   $("save").disabled=true; $("status").textContent="";
+  let ficheId=editing;
   try{
     if(editing) await updateDoc(doc(col,editing),d);
-    else{ await addDoc(col,{...d,status:"encours",createdAt:Date.now(),createdBy:me||""}); filter="encours"; setTab(); }
-    resetForm();
-  }catch(e){fail(e)}
+    else{ const ref=await addDoc(col,{...d,status:"encours",createdAt:Date.now(),createdBy:me||"",photoCount:0}); ficheId=ref.id; filter="encours"; setTab(); }
+  }catch(e){fail(e); $("save").disabled=false; return}
+  const toSave=pending.slice();
+  resetForm();
+  if(toSave.length){
+    $("status").textContent="Envoi des photos…";
+    try{ await savePhotos(ficheId,toSave); delete photoCache[ficheId]; $("status").textContent=""; }
+    catch(e){ $("status").textContent=photoErr(e)+" La fiche, elle, est bien enregistrée."; }
+  }
   $("save").disabled=false;
 });
 $("cancel").onclick=resetForm;
+
+$("f-presta").addEventListener("change",ev=>{
+  const v=ev.target.value; if(!v) return;
+  const w=$("f-work"); w.value=(w.value.trim()?w.value.trim()+"\n":"")+"• "+v;
+  ev.target.value="";
+});
+
+$("f-photos").addEventListener("change", async ev=>{
+  const f=editing?fiches.find(x=>x.id===editing):null;
+  const room=MAX_PHOTOS-pending.length-((f&&f.photoCount)||0);
+  if(room<=0){ $("status").textContent="Maximum de "+MAX_PHOTOS+" photos par fiche."; ev.target.value=""; return; }
+  $("status").textContent="Préparation des photos…";
+  pending=pending.concat(await readFiles(ev.target.files,room)); ev.target.value="";
+  $("status").textContent=""; renderPending();
+});
+$("f-thumbs").addEventListener("click",ev=>{ const b=ev.target.closest("button[data-rm]"); if(!b) return; pending.splice(+b.dataset.rm,1); renderPending(); });
+$("add-photos").addEventListener("change", async ev=>{
+  const id=addPhotosFor, f=fiches.find(x=>x.id===id); if(!f){ev.target.value="";return}
+  const room=MAX_PHOTOS-(f.photoCount||0);
+  const list=await readFiles(ev.target.files,room); ev.target.value="";
+  if(!list.length) return;
+  photoNote="Envoi des photos…"; render();
+  try{ await savePhotos(id,list); photoNote=""; await loadPhotos(id,true); }
+  catch(e){ photoNote=photoErr(e); }
+  render();
+});
 
 function setTab(){ $("tabs").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.f===filter)); render(); }
 $("tabs").addEventListener("click",ev=>{const b=ev.target.closest("button");if(!b)return;filter=b.dataset.f;confirmDel=null;setTab()});
@@ -389,6 +615,16 @@ $("list").addEventListener("click", async ev=>{
     render(); return;
   }
   if(act==="closepay"){payOpen=null;render();return}
+  if(act==="bon"){ openBon(f); return; }
+  if(act==="photos"){
+    photoNote="";
+    if(photoOpen===id){ photoOpen=null; render(); return; }
+    photoOpen=id; render();
+    if(f.photoCount>0){ try{ await loadPhotos(id); }catch(e){ photoNote=photoErr(e); photoCache[id]=[]; } render(); }
+    else { photoCache[id]=photoCache[id]||[]; render(); }
+    return;
+  }
+  if(act==="addphotos"){ addPhotosFor=id; $("add-photos").click(); return; }
   if(act==="edit"){
     editing=id; $("f-name").value=f.name||""; $("f-phone").value=f.phone||""; $("f-mail").value=f.mail||""; $("f-scooter").value=f.scooter||"";
     $("f-price").value=num(f.price)!=null?String(num(f.price)).replace(".",","):""; $("f-work").value=f.work||"";
@@ -398,9 +634,14 @@ $("list").addEventListener("click", async ev=>{
   b.disabled=true;
   try{
     const ref=doc(col,id);
-    if(act==="del") await deleteDoc(ref);
+    if(act==="del"){
+      if(f.photoCount>0){ try{ const ps=await loadPhotos(id,true); for(const p of ps) await deleteDoc(doc(photosCol,p.id)); }catch(e){ console.error(e); } }
+      delete photoCache[id]; await deleteDoc(ref);
+    }
+    else if(act==="piece") await updateDoc(ref,{status:"piece"});
     else if(act==="pret") await updateDoc(ref,{status:"pret",readyAt:f.readyAt||Date.now(),calledAt:null});
-    else if(act==="rappele") await updateDoc(ref,{status:"rappele",calledAt:Date.now()});
+    else if(act==="rappele") await updateDoc(ref,{status:"rappele",calledAt:f.calledAt||Date.now(),doneAt:null});
+    else if(act==="termine") await updateDoc(ref,{status:"termine",doneAt:Date.now()});
     else if(act==="savepay"){
       const c=payDraft.cash.trim()?num(payDraft.cash):0, k=payDraft.carte.trim()?num(payDraft.carte):0;
       if(c==null||k==null){ const e=$("payErr"); if(e) e.textContent="Les montants doivent être des nombres, par exemple 50 ou 35,50."; b.disabled=false; return; }
@@ -414,12 +655,15 @@ $("list").addEventListener("click", async ev=>{
 
 $("list").addEventListener("input",ev=>{ const k=ev.target.dataset&&ev.target.dataset.pay; if(k) payDraft[k]=ev.target.value; });
 
+// ---------- Installation sur le téléphone ----------
+if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
+
 // ---------- Démarrage ----------
 if(Object.values(firebaseConfig).some(v=>v==="A_REMPLIR")){
   $("boot").textContent="L'application n'est pas encore configurée : la configuration Firebase doit être collée en haut du script de ce fichier.";
 }else{
   const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app);
-  col=collection(db,"fiches");
+  col=collection(db,"fiches"); photosCol=collection(db,"photos");
   const allowed=VOIENT_LES_TOTAUX.map(x=>x.trim().toLowerCase());
 
   $("login").addEventListener("submit", async ev=>{
