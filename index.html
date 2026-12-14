@@ -91,6 +91,21 @@ select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .pill{font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;white-space:nowrap}
 .pill.paid{background:var(--accent-soft);color:var(--accent-text)}
 .pay{display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line);padding-top:10px}
+.pill.gar{background:#fff1d6;color:#9a5b00} .pill.urg{background:#fde2e1;color:#b3261e} .pill.sig{background:var(--accent-soft);color:var(--accent-text)}
+@media (prefers-color-scheme:dark){.pill.gar{background:#3a2c0e;color:#ffc766}.pill.urg{background:#3d1614;color:#ff8a80}}
+.nav{grid-template-columns:repeat(3,1fr)!important}
+.nav b.badge{display:inline-block;min-width:22px;padding:0 6px;margin-left:6px;border-radius:999px;background:#b3261e;color:#fff;font-size:12px;line-height:20px}
+.gbox{border:1.5px dashed var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:12px}
+label.check,.check{display:flex;flex-direction:row!important;align-items:center;justify-content:flex-start;gap:10px;font-weight:600;font-size:15px}
+.check input{width:22px;height:22px;accent-color:var(--accent)}
+.group-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 2px}
+.group-h h3{margin:0;font-size:16px}
+.piece-row{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px}
+.piece-row .t{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-weight:700}
+textarea.msgbox{min-height:180px;font-size:14px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+.modal .box{background:var(--surface);color:var(--ink);border-radius:16px;padding:16px;width:min(640px,100%);display:flex;flex-direction:column;gap:12px}
+.sigpad{width:100%;height:220px;background:#fff;border:1.5px solid var(--line);border-radius:12px;touch-action:none;display:block}
 .pills{display:flex;gap:6px;flex-wrap:wrap}
 .pill.encours{background:var(--todo-soft);color:var(--todo)} .pill.piece{background:var(--piece-soft);color:var(--piece)} .pill.pret{background:var(--ready-soft);color:var(--ready)} .pill.rappele{background:var(--called-soft);color:var(--called)} .pill.termine{background:var(--done-soft);color:var(--done)}
 .meta{color:var(--muted);font-size:14px;overflow-wrap:anywhere}
@@ -140,6 +155,7 @@ select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
   <div id="app" hidden>
     <div class="nav noprint" id="nav" style="margin-bottom:16px">
       <button type="button" data-v="atelier" aria-pressed="true">Atelier</button>
+      <button type="button" data-v="pieces" aria-pressed="false">Pièces<b class="badge" id="n-pieces" hidden>0</b></button>
       <button type="button" data-v="cahier" aria-pressed="false">Cahier de la semaine</button>
     </div>
 
@@ -228,6 +244,22 @@ select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
         <label for="f-work">Travaux à faire
           <textarea id="f-work" placeholder="ex. changer pneu arrière, régler frein avant, vérifier contrôleur"></textarea>
         </label>
+        <div class="gbox">
+          <label class="check"><input type="checkbox" id="f-war"> Réparation sous garantie</label>
+          <div id="f-wbox" hidden style="display:flex;flex-direction:column;gap:12px">
+            <div class="row">
+              <label for="f-wdate">Date d'achat<input id="f-wdate" type="date"></label>
+              <label for="f-winv">N° de facture<input id="f-winv" type="text" placeholder="ex. F2026-0153"></label>
+            </div>
+            <div class="row">
+              <label for="f-wser">N° de série de la trottinette<input id="f-wser" type="text" placeholder="sous le deck ou sur le cadre"></label>
+              <label for="f-wsup">Fournisseur<input id="f-wsup" type="text" list="dl-sup" placeholder="ex. Dualtron"></label>
+            </div>
+            <label for="f-wprob">Problème constaté
+              <textarea id="f-wprob" placeholder="ex. le moteur arrière fait un bruit de claquement en accélération depuis 2 semaines, 1 200 km"></textarea>
+            </label>
+          </div>
+        </div>
         <div class="photos-in">
           <span style="font-weight:600;font-size:14px">Photos de la trottinette à l'arrivée</span>
           <div class="wrap">
@@ -245,6 +277,47 @@ select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 
       <div class="list" id="list"></div>
       <input id="add-photos" type="file" accept="image/*" capture="environment" multiple hidden>
+    </div>
+
+    <!-- Vue pièces -->
+    <div id="v-pieces" hidden style="display:flex;flex-direction:column;gap:16px">
+      <form class="panel" id="p-form" autocomplete="off">
+        <h2>Il manque quelque chose ?</h2>
+        <p class="hint">Note ici ce qu'il faut acheter ou commander. Tout le monde le voit.</p>
+        <div class="row">
+          <label for="p-name">Article<input id="p-name" type="text" list="dl-art" placeholder="ex. Pneu 10x3 tout-terrain"></label>
+          <label for="p-qty">Quantité<input id="p-qty" type="number" min="1" value="1" inputmode="numeric"></label>
+        </div>
+        <div class="row">
+          <label for="p-sup">Fournisseur (si connu)<input id="p-sup" type="text" list="dl-sup" placeholder="ex. Dualtron"></label>
+          <label for="p-note">Pour qui / remarque<input id="p-note" type="text" placeholder="stock, ou nom du client"></label>
+        </div>
+        <label class="check"><input type="checkbox" id="p-urg"> Urgent</label>
+        <p class="err" id="p-status" role="alert"></p>
+        <div class="wrap"><button class="primary" type="submit" id="p-save">Ajouter à la liste</button></div>
+      </form>
+      <div class="list" id="p-list"></div>
+    </div>
+    <datalist id="dl-art">
+      <option value="Pneu 10x3 route"><option value="Pneu 10x3 tout-terrain"><option value="Pneu 11 pouces"><option value="Pneu 8,5 pouces">
+      <option value="Chambre à air 10 pouces"><option value="Chambre à air 8,5 pouces"><option value="Chambre à air 11 pouces">
+      <option value="Plaquettes de frein"><option value="Câble de frein"><option value="Huile / liquide de frein"><option value="Disque de frein">
+      <option value="Gâchette / accélérateur"><option value="Chargeur"><option value="Fusible"><option value="Visserie"><option value="Garde-boue"><option value="Feu arrière"><option value="Grip / poignées"><option value="Graisse / lubrifiant">
+    </datalist>
+    <datalist id="dl-sup"></datalist>
+
+    <div class="modal" id="sig-modal" hidden role="dialog" aria-modal="true" aria-labelledby="sig-title">
+      <div class="box">
+        <h2 id="sig-title" style="margin:0">Signature du client</h2>
+        <p class="hint" id="sig-who"></p>
+        <canvas class="sigpad" id="sig-pad" aria-label="Zone de signature : signez avec le doigt"></canvas>
+        <p class="err" id="sig-err" role="alert"></p>
+        <div class="wrap">
+          <button class="primary" type="button" id="sig-ok">Valider la signature</button>
+          <button type="button" id="sig-clear">Effacer</button>
+          <button type="button" id="sig-cancel">Annuler</button>
+        </div>
+      </div>
     </div>
 
     <!-- Vue cahier -->
@@ -364,8 +437,10 @@ async function openBon(f){
   const w=window.open("","_blank");
   if(!w){ alert("Autorisez les fenêtres pop-up pour afficher le bon de dépôt."); return; }
   w.document.write("<p style='font-family:sans-serif;padding:20px'>Préparation du bon…</p>");
-  let pics=[];
-  if(f.photoCount>0){ try{ pics=await loadPhotos(f.id); }catch(e){} }
+  let all=[];
+  if(f.photoCount>0||f.signedAt){ try{ all=await loadPhotos(f.id,true); }catch(e){} }
+  const pics=realPhotos(all), sig=all.filter(p=>p.kind==="signature").pop();
+  const wd=f.wDate?new Date(f.wDate+"T12:00:00").toLocaleDateString("fr-BE"):"";
   const line=(k,v)=>v?`<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`:"";
   const html=`<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bon de dépôt ${esc(ficheNo(f))}</title>
 <style>body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#0f1712;margin:0;padding:28px;max-width:760px}
@@ -375,21 +450,64 @@ h1{font-size:22px;margin:18px 0 4px}.no{color:#55625a;margin:0 0 16px}
 table{width:100%;border-collapse:collapse;margin:8px 0 16px}th{text-align:left;width:34%;color:#55625a;font-weight:600;padding:8px 8px 8px 0;vertical-align:top;border-bottom:1px solid #dde5df}td{padding:8px 0;border-bottom:1px solid #dde5df;white-space:pre-wrap}
 .ph{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 18px}.ph img{width:150px;height:150px;object-fit:cover;border-radius:8px;border:1px solid #dde5df}
 .note{font-size:13px;color:#3f4b43;background:#f4f6f4;border-radius:10px;padding:10px 12px}
-.sig{display:flex;gap:24px;margin-top:34px}.sig div{flex:1;border-top:1px solid #0f1712;padding-top:6px;font-size:13px;color:#55625a}
+.sig{display:flex;gap:24px;margin-top:34px;align-items:flex-end}.sig div{flex:1;border-bottom:1px solid #0f1712;padding-bottom:6px;font-size:13px;color:#55625a;min-height:40px;display:flex;flex-direction:column;justify-content:flex-end}
 .bar{margin-top:22px;display:flex;gap:8px}.bar button{font:inherit;font-weight:700;padding:10px 16px;border-radius:10px;border:0;background:#3ccf5f;color:#0d100e;cursor:pointer}
 @media print{.bar{display:none}body{padding:0}}</style></head><body>
 <div class="h"><div class="lg"><img src="${new URL("logo.png",location.href).href}" alt="Logo ${esc(SHOP.name)}" width="64" height="64"><div><b>${esc(SHOP.name)}</b><br><small>${esc(SHOP.addr)}</small></div></div>
 <div style="text-align:right;font-size:13px;color:#3f4b43">${esc(SHOP.phone)}<br>${esc(SHOP.mail)}<br>${esc(SHOP.hours)}</div></div>
 <h1>Bon de dépôt</h1><p class="no">N° ${esc(ficheNo(f))} · déposée le ${esc(when(f.createdAt))}</p>
-<table>${line("Client",f.name)}${line("Téléphone",f.phone)}${line("E-mail",f.mail)}${line("Trottinette",f.scooter)}${line("Travaux demandés",f.work)}${line("Prix prévu",num(f.price)!=null?eur(f.price):"")}${line("Statut",LABEL[f.status])}</table>
+<table>${line("Client",f.name)}${line("Téléphone",f.phone)}${line("E-mail",f.mail)}${line("Trottinette",f.scooter)}${line("Travaux demandés",f.work)}${f.warranty?line("Garantie","Réparation sous garantie"+(wd?" · achat le "+wd:"")+(f.wInvoice?" · facture "+f.wInvoice:"")+(f.wSerial?" · n° de série "+f.wSerial:""))+line("Problème constaté",f.wProblem):""}${line("Prix prévu",f.warranty&&num(f.price)==null?"Pris en charge par la garantie":(num(f.price)!=null?eur(f.price):""))}${line("Statut",LABEL[f.status])}</table>
 ${pics.length?`<b>État de la trottinette au dépôt</b><div class="ph">${pics.map(p=>`<img src="${p.data}" alt="">`).join("")}</div>`:""}
 <p class="note">Diagnostic dès 49 €, déductible si la réparation est faite chez nous. Nous vous prévenons par téléphone, WhatsApp ou e-mail dès que votre trottinette est prête.</p>
-<div class="sig"><div>Signature du client</div><div>Pour ${esc(SHOP.name)}</div></div>
+<div class="sig"><div>${sig?`<img src="${sig.data}" alt="Signature du client" style="display:block;max-width:260px;max-height:110px;margin-bottom:4px">`:""}Signature du client${f.signedAt?" — signé le "+esc(when(f.signedAt)):""}</div><div>Pour ${esc(SHOP.name)}</div></div>
 <div class="bar"><button onclick="window.print()">Imprimer ou enregistrer en PDF</button></div>
 </body></html>`;
   w.document.open(); w.document.write(html); w.document.close();
 }
 let col=null, fiches=[], filter="encours", editing=null, confirmDel=null, loaded=false, note="", unsub=null;
+let pieces=[], pieceOpen=null, pieceDraft={name:"",qty:"1",sup:"",urg:false}, warOpen=null, warLang="fr", warNote="", sigFor=null, pConfirmDel=null;
+const WSTATUS={a_declarer:"À déclarer au fournisseur", declaree:"Déclarée, en attente du fournisseur", acceptee:"Acceptée par le fournisseur", refusee:"Refusée par le fournisseur"};
+const PSTATUS={acommander:"À commander", commande:"Commandé", recu:"Reçu"};
+const realPhotos = list => (list||[]).filter(p=>p.kind!=="signature");
+function suppliers(){
+  const s=new Set(["Dualtron","Teverun","Nami","Rovoron"]);
+  pieces.forEach(p=>p.supplier&&s.add(p.supplier)); fiches.forEach(f=>f.wSupplier&&s.add(f.wSupplier));
+  return [...s].sort((a,b)=>a.localeCompare(b,"fr"));
+}
+function fichePieces(id){ return pieces.filter(p=>p.ficheId===id); }
+function warInfo(f,lang){
+  const en=lang==="en", L=(fr,e)=>en?e:fr, d=f.wDate?new Date(f.wDate+"T12:00:00").toLocaleDateString(en?"en-GB":"fr-BE"):"";
+  const parts=fichePieces(f.id).map(p=>"- "+p.name+(p.qty>1?" x"+p.qty:"")).join("\n");
+  return [
+    f.scooter&&L("Trottinette : ","Scooter: ")+f.scooter,
+    f.wSerial&&L("N° de série : ","Serial number: ")+f.wSerial,
+    d&&L("Date d'achat : ","Purchase date: ")+d,
+    f.wInvoice&&L("N° de facture : ","Invoice number: ")+f.wInvoice,
+    L("Problème constaté : ","Issue: ")+(f.wProblem||f.work||""),
+    f.work&&f.wProblem&&L("Diagnostic / travaux : ","Diagnosis / work needed: ")+f.work,
+    parts&&L("Pièce(s) demandée(s) :\n","Part(s) requested:\n")+parts,
+    L("Réf. atelier : ","Workshop ref.: ")+ficheNo(f)
+  ].filter(Boolean).join("\n");
+}
+function warMsg(f,lang){
+  const en=lang==="en";
+  const sign="\n\n"+SHOP.name+"\n"+SHOP.addr+"\n"+SHOP.phone+" · "+SHOP.mail;
+  return en
+    ? "Hello,\n\nWe would like to open a warranty claim for one of our customers' scooters.\n\n"+warInfo(f,"en")+"\n\nPhotos (and a video if needed) are attached. Could you please confirm the warranty coverage and send us the replacement part(s)?\n\nThank you in advance."+sign
+    : "Bonjour,\n\nNous souhaitons faire une demande de prise en charge sous garantie pour la trottinette d'un de nos clients.\n\n"+warInfo(f,"fr")+"\n\nVous trouverez les photos (et une vidéo si nécessaire) en pièce jointe. Pouvez-vous nous confirmer la prise en charge et nous envoyer la ou les pièces de remplacement ?\n\nMerci d'avance."+sign;
+}
+function aiPrompt(f,lang){
+  const langName=lang==="en"?"en anglais":"en français";
+  return "Tu es l'assistant de l'atelier "+SHOP.name+" (réparation de trottinettes électriques à Bruxelles). "
+    +"Rédige un e-mail de demande de prise en charge sous garantie, "+langName+", adressé au fournisseur"+(f.wSupplier?" "+f.wSupplier:"")+". "
+    +"Le ton doit être professionnel, poli, clair et précis. Explique le problème de façon technique à partir des informations ci-dessous, sans rien inventer, et demande l'envoi de la pièce de remplacement. "
+    +"Précise que des photos (et une vidéo si besoin) sont jointes. Ne donne aucune coordonnée du client final. Propose aussi un objet d'e-mail.\n\n"
+    +"Informations :\n"+warInfo(f,"fr")+"\n\nSignature : "+SHOP.name+", "+SHOP.addr+", "+SHOP.phone+", "+SHOP.mail;
+}
+async function copyText(t){
+  try{ await navigator.clipboard.writeText(t); return true; }
+  catch(e){ const ta=document.createElement("textarea"); ta.value=t; document.body.appendChild(ta); ta.select(); let ok=false; try{ok=document.execCommand("copy")}catch(_){} ta.remove(); return ok; }
+}
 let me=null, seeTotals=false, view="atelier", weekOffset=0;
 
 const esc = s => String(s==null?"":s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -452,6 +570,9 @@ function cardHtml(f, withActions){
     }
     if(f.status==="termine") a+=`<button data-act="rappele" data-id="${f.id}">Rouvrir la fiche</button>`;
     if(f.status!=="encours"&&payOpen!==f.id) a+=`<button class="primary" data-act="openpay" data-id="${f.id}">${paidTotal(f)>0?"Modifier le paiement":"Encaisser"}</button>`;
+    if(f.status==="encours"||f.status==="piece") a+=`<button data-act="pieceopen" data-id="${f.id}">Pièce à commander</button>`;
+    if(f.warranty) a+=`<button data-act="waropen" data-id="${f.id}">${warOpen===f.id?"Fermer la demande garantie":"Demande garantie fournisseur"}</button>`;
+    a+=`<button data-act="sign" data-id="${f.id}">${f.signedAt?"Refaire signer":"✍️ Faire signer le client"}</button>`;
     a+=`<button data-act="bon" data-id="${f.id}">Bon de dépôt</button>`;
     if(wa) a+=`<a class="btn" target="_blank" rel="noopener" href="https://wa.me/${wa}?text=${encodeURIComponent(bonText(f))}">Envoyer le bon (WhatsApp)</a>`;
     else if(f.mail) a+=`<a class="btn" href="mailto:${encodeURIComponent(f.mail)}?subject=${encodeURIComponent("Votre bon de dépôt "+ficheNo(f))}&body=${encodeURIComponent(bonText(f))}">Envoyer le bon (e-mail)</a>`;
@@ -462,15 +583,46 @@ function cardHtml(f, withActions){
       : `<button class="danger" data-act="askdel" data-id="${f.id}">Supprimer</button>`;
   }
   return `<article class="card ${f.status}">
-    <div class="top"><div class="who">${esc(f.name||"Client sans nom")} <span class="meta" style="font-weight:400;font-size:13px">${esc(ficheNo(f))}</span></div><span class="pills">${paidTotal(f)>0?`<span class="pill paid">${num(f.price)!=null&&paidTotal(f)<num(f.price)?"Payé en partie":"Payé"}</span>`:""}<span class="pill ${f.status}">${LABEL[f.status]}</span></span></div>
+    <div class="top"><div class="who">${esc(f.name||"Client sans nom")} <span class="meta" style="font-weight:400;font-size:13px">${esc(ficheNo(f))}</span></div><span class="pills">${f.warranty?`<span class="pill gar">Garantie</span>`:""}${f.signedAt?`<span class="pill sig">Signé</span>`:""}${paidTotal(f)>0?`<span class="pill paid">${num(f.price)!=null&&paidTotal(f)<num(f.price)?"Payé en partie":"Payé"}</span>`:""}<span class="pill ${f.status}">${LABEL[f.status]}</span></span></div>
     <div class="meta">${[f.scooter,f.phone,f.mail].filter(Boolean).map(esc).join(" · ")}${num(f.price)!=null?` <span class="amount">· ${esc(eur(f.price))}</span>`:""}</div>
     <p class="work">${esc(f.work)}</p>
-    <div class="meta">Déposée ${esc(when(f.createdAt))}${f.readyAt?" · terminée "+esc(when(f.readyAt)):""}${f.calledAt?" · prévenu "+esc(when(f.calledAt)):""}${f.status==="termine"&&f.doneAt?" · récupérée "+esc(when(f.doneAt)):""}${paidTotal(f)>0&&f.paidAt?" · encaissé "+esc(when(f.paidAt)):""}${f.createdBy?" · fiche de "+esc(f.createdBy):""}</div>
+    ${f.warranty?`<div class="meta">Garantie : ${esc(WSTATUS[f.wStatus||"a_declarer"])}${f.wSupplier?" · "+esc(f.wSupplier):""}${f.wDate?" · achat le "+esc(new Date(f.wDate+"T12:00:00").toLocaleDateString("fr-BE")):""}${f.wInvoice?" · facture "+esc(f.wInvoice):""}</div>`:""}
+    ${fichePieces(f.id).length?`<div class="meta">Pièces : ${fichePieces(f.id).map(p=>esc(p.name)+(p.qty>1?" ×"+p.qty:"")+" ("+esc(PSTATUS[p.status]).toLowerCase()+")").join(" · ")}</div>`:""}
+    <div class="meta">Déposée ${esc(when(f.createdAt))}${f.readyAt?" · terminée "+esc(when(f.readyAt)):""}${f.calledAt?" · prévenu "+esc(when(f.calledAt)):""}${f.status==="termine"&&f.doneAt?" · récupérée "+esc(when(f.doneAt)):""}${paidTotal(f)>0&&f.paidAt?" · encaissé "+esc(when(f.paidAt)):""}${f.signedAt?" · signé le "+esc(when(f.signedAt)):""}${f.createdBy?" · fiche de "+esc(f.createdBy):""}</div>
     ${paidTotal(f)>0?`<div class="meta"><span class="amount">Payé : cash ${esc(eur(f.paidCash||0))} · carte ${esc(eur(f.paidCard||0))}</span>${num(f.price)!=null&&paidTotal(f)<num(f.price)?" · reste "+esc(eur(num(f.price)-paidTotal(f))):""}</div>`:""}
     ${withActions&&photoOpen===f.id?`<div class="pay actions">
-      ${photoCache[f.id]?(photoCache[f.id].length?`<div class="thumbs">${photoCache[f.id].map((p,i)=>`<a href="${p.data}" target="_blank" rel="noopener"><img src="${p.data}" alt="Photo ${i+1} de la trottinette"></a>`).join("")}</div>`:`<p class="msg">Pas encore de photo.</p>`):`<p class="msg">Chargement des photos…</p>`}
+      ${photoCache[f.id]?(realPhotos(photoCache[f.id]).length?`<div class="thumbs">${realPhotos(photoCache[f.id]).map((p,i)=>`<a href="${p.data}" target="_blank" rel="noopener"><img src="${p.data}" alt="Photo ${i+1} de la trottinette"></a>`).join("")}</div>`:`<p class="msg">Pas encore de photo.</p>`):`<p class="msg">Chargement des photos…</p>`}
       ${photoNote?`<p class="err" role="alert">${esc(photoNote)}</p>`:""}
       ${(f.photoCount||0)<MAX_PHOTOS?`<div class="wrap"><button class="primary" data-act="addphotos" data-id="${f.id}">📷 Ajouter des photos</button></div>`:`<p class="hint">Maximum de ${MAX_PHOTOS} photos atteint.</p>`}
+    </div>`:""}
+    ${withActions&&pieceOpen===f.id?`<div class="pay actions">
+      <b>Pièce à commander pour ce client</b>
+      <label>Article<input data-pd="name" type="text" list="dl-art" value="${esc(pieceDraft.name)}" placeholder="ex. Plaquettes de frein"></label>
+      <div class="row"><label>Quantité<input data-pd="qty" type="number" min="1" inputmode="numeric" value="${esc(pieceDraft.qty)}"></label>
+      <label>Fournisseur<input data-pd="sup" type="text" list="dl-sup" value="${esc(pieceDraft.sup)}" placeholder="si connu"></label></div>
+      <label class="check"><input data-pd="urg" type="checkbox" ${pieceDraft.urg?"checked":""}> Urgent</label>
+      <p class="hint">La pièce s'ajoute à l'onglet Pièces et la fiche passe en « Attente de pièce ».</p>
+      <p class="err" id="pdErr" role="alert"></p>
+      <div class="wrap"><button class="primary" data-act="piecesave" data-id="${f.id}">Ajouter à la liste</button><button data-act="piececlose" data-id="${f.id}">Annuler</button></div>
+    </div>`:""}
+    ${withActions&&warOpen===f.id?`<div class="pay actions">
+      <b>Demande de garantie au fournisseur</b>
+      <div class="wrap" role="group" aria-label="Langue du message">
+        <button data-act="warlang" data-lang="fr" data-id="${f.id}" aria-pressed="${warLang==="fr"}">Français</button>
+        <button data-act="warlang" data-lang="en" data-id="${f.id}" aria-pressed="${warLang==="en"}">English</button>
+      </div>
+      <label>Message tout prêt (modifiable)<textarea class="msgbox" id="warText">${esc(warMsg(f,warLang))}</textarea></label>
+      <p class="hint">N'oublie pas de joindre les photos et la vidéo quand tu l'envoies.</p>
+      <div class="wrap">
+        <button class="primary" data-act="warcopy" data-id="${f.id}">Copier le message</button>
+        <button data-act="warmail" data-id="${f.id}">Ouvrir dans l'e-mail</button>
+        <button data-act="warai" data-id="${f.id}">✨ Faire rédiger par l'IA</button>
+      </div>
+      <p class="hint">« Faire rédiger par l'IA » copie une demande complète et ouvre Claude : colle-la (appui long, Coller), envoie, puis copie le message proposé.</p>
+      <label>Où en est la garantie ?
+        <select data-act-select="wstatus" data-id="${f.id}">${Object.entries(WSTATUS).map(([k,v])=>`<option value="${k}" ${(f.wStatus||"a_declarer")===k?"selected":""}>${v}</option>`).join("")}</select>
+      </label>
+      ${warNote?`<p class="msg" role="status">${esc(warNote)}</p>`:""}
     </div>`:""}
     ${withActions&&payOpen===f.id?`<div class="pay actions">
       <label>Payé en cash (€)<input data-pay="cash" type="text" inputmode="decimal" placeholder="0" value="${esc(payDraft.cash)}"></label>
@@ -492,7 +644,42 @@ function weekFiches(){
   return fiches.filter(f=>f.createdAt>=s.getTime()&&f.createdAt<e.getTime()).sort((a,b)=>a.createdAt-b.createdAt);
 }
 
+function pieceRow(p){
+  const f=p.ficheId?fiches.find(x=>x.id===p.ficheId):null;
+  let a="";
+  if(p.status==="acommander") a+=`<button class="primary" data-pact="commande" data-id="${p.id}">Commandé</button>`;
+  if(p.status==="commande"){ a+=`<button class="ready" data-pact="recu" data-id="${p.id}">Reçu</button><button data-pact="acommander" data-id="${p.id}">Remettre à commander</button>`; }
+  if(p.status==="recu") a+=`<button data-pact="commande" data-id="${p.id}">Pas encore reçu</button>`;
+  a+= pConfirmDel===p.id
+    ? `<button class="danger" data-pact="del" data-id="${p.id}">Confirmer</button><button data-pact="nodel" data-id="${p.id}">Garder</button>`
+    : `<button class="danger" data-pact="askdel" data-id="${p.id}">Supprimer</button>`;
+  return `<div class="piece-row">
+    <div class="t"><span>${esc(p.name)}${p.qty>1?" × "+esc(p.qty):""}</span><span class="pills">${p.urgent&&p.status!=="recu"?`<span class="pill urg">Urgent</span>`:""}</span></div>
+    <div class="meta">${f?"Pour "+esc(f.name||f.phone||"un client")+" ("+esc(ficheNo(f))+")":(p.note?esc(p.note):"Stock")}${p.supplier?" · "+esc(p.supplier):""}</div>
+    <div class="meta">Demandé ${esc(when(p.createdAt))}${p.createdBy?" par "+esc(p.createdBy):""}${p.orderedAt?" · commandé "+esc(when(p.orderedAt)):""}${p.receivedAt?" · reçu "+esc(when(p.receivedAt)):""}</div>
+    <div class="wrap actions">${a}</div></div>`;
+}
+function renderPieces(){
+  const todo=pieces.filter(p=>p.status==="acommander");
+  $("n-pieces").textContent=todo.length; $("n-pieces").hidden=!todo.length;
+  $("dl-sup").innerHTML=suppliers().map(s=>`<option value="${esc(s)}">`).join("");
+  if(!loaded){ $("p-list").innerHTML=`<p class="msg">Chargement…</p>`; return; }
+  const bySup={}; todo.sort((a,b)=>(b.urgent?1:0)-(a.urgent?1:0)||(a.createdAt||0)-(b.createdAt||0)).forEach(p=>{(bySup[p.supplier||""]=bySup[p.supplier||""]||[]).push(p)});
+  let h=`<section class="panel"><h2>À commander (${todo.length})</h2>`;
+  if(!todo.length) h+=`<p class="msg">Rien à commander pour l'instant.</p>`;
+  for(const [s,list] of Object.entries(bySup).sort((a,b)=>(a[0]?0:1)-(b[0]?0:1)||a[0].localeCompare(b[0],"fr"))){
+    h+=`<div class="group-h"><h3>${s?esc(s):"Fournisseur à choisir"}</h3><button class="small" data-pact="copygroup" data-sup="${esc(s)}">Copier la liste</button></div>`+list.map(pieceRow).join("");
+  }
+  h+=`</section>`;
+  const ord=pieces.filter(p=>p.status==="commande").sort((a,b)=>(a.orderedAt||0)-(b.orderedAt||0));
+  h+=`<section class="panel"><h2>Commandé, en attente (${ord.length})</h2>${ord.length?ord.map(pieceRow).join(""):`<p class="msg">Aucune commande en attente.</p>`}</section>`;
+  const since=Date.now()-14*864e5, rec=pieces.filter(p=>p.status==="recu"&&(p.receivedAt||0)>=since).sort((a,b)=>(b.receivedAt||0)-(a.receivedAt||0));
+  h+=`<section class="panel"><h2>Reçu ces 2 dernières semaines (${rec.length})</h2>${rec.length?rec.map(pieceRow).join(""):`<p class="msg">Rien de reçu récemment.</p>`}</section>`;
+  $("p-list").innerHTML=h;
+}
+
 function render(){
+  renderPieces();
   for(const s of STATUSES) $("n-"+s).textContent=fiches.filter(f=>f.status===s).length;
   $("totals").hidden=!seeTotals;
   if(seeTotals){
@@ -524,7 +711,7 @@ function fail(e){
   $("status").textContent = "L'enregistrement n'a pas marché. Vérifiez la connexion et réessayez.";
 }
 function resetForm(){
-  editing=null; $("form").reset(); pending=[]; renderPending(); $("formTitle").textContent="Nouvelle fiche";
+  editing=null; $("form").reset(); pending=[]; renderPending(); $("f-wbox").hidden=true; $("formTitle").textContent="Nouvelle fiche";
   $("save").textContent="Enregistrer la fiche"; $("cancel").hidden=true; $("status").textContent="";
 }
 
@@ -536,6 +723,11 @@ $("form").addEventListener("submit", async ev=>{
   if(!d.work){$("status").textContent="Notez les travaux à faire.";return}
   if(rawPrice&&num(rawPrice)==null){$("status").textContent="Le prix doit être un nombre, par exemple 85 ou 85,50.";return}
   d.price=num(rawPrice);
+  d.warranty=$("f-war").checked;
+  if(d.warranty){
+    Object.assign(d,{wDate:$("f-wdate").value,wInvoice:$("f-winv").value.trim(),wSerial:$("f-wser").value.trim(),wSupplier:$("f-wsup").value.trim(),wProblem:$("f-wprob").value.trim()});
+    const old=editing?fiches.find(x=>x.id===editing):null; d.wStatus=(old&&old.wStatus)||"a_declarer";
+  }
   $("save").disabled=true; $("status").textContent="";
   let ficheId=editing;
   try{
@@ -552,6 +744,8 @@ $("form").addEventListener("submit", async ev=>{
   $("save").disabled=false;
 });
 $("cancel").onclick=resetForm;
+
+$("f-war").addEventListener("change",ev=>{ $("f-wbox").hidden=!ev.target.checked; });
 
 $("f-presta").addEventListener("change",ev=>{
   const v=ev.target.value; if(!v) return;
@@ -584,7 +778,7 @@ $("tabs").addEventListener("click",ev=>{const b=ev.target.closest("button");if(!
 $("nav").addEventListener("click",ev=>{
   const b=ev.target.closest("button"); if(!b) return; view=b.dataset.v;
   $("nav").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));
-  $("v-atelier").hidden=view!=="atelier"; $("v-cahier").hidden=view!=="cahier";
+  $("v-atelier").hidden=view!=="atelier"; $("v-cahier").hidden=view!=="cahier"; $("v-pieces").hidden=view!=="pieces";
 });
 $("w-prev").onclick=()=>{weekOffset--;render()};
 $("w-next").onclick=()=>{weekOffset++;render()};
@@ -593,8 +787,8 @@ $("w-csv").onclick=()=>{
   const cell=v=>'"'+String(v==null?"":v).replace(/"/g,'""').replace(/\r?\n/g," / ")+'"';
   const dt=ts=>ts?new Date(ts).toLocaleString("fr-BE",{dateStyle:"short",timeStyle:"short"}):"";
   const fr=v=>num(v)?String(num(v)).replace(".",","):"";
-  const rows=[["Date de dépôt","Client","Téléphone","E-mail","Trottinette","Travaux","Prix (€)","Statut","Terminée le","Client prévenu le","Payé cash (€)","Payé carte (€)","Payé le","Fiche créée par"]];
-  for(const f of weekFiches()) rows.push([dt(f.createdAt),f.name,f.phone,f.mail,f.scooter,f.work,num(f.price)!=null?String(num(f.price)).replace(".",","):"",LABEL[f.status],dt(f.readyAt),dt(f.calledAt),fr(f.paidCash),fr(f.paidCard),paidTotal(f)>0?dt(f.paidAt):"",f.createdBy]);
+  const rows=[["Date de dépôt","Client","Téléphone","E-mail","Trottinette","Travaux","Prix (€)","Statut","Terminée le","Client prévenu le","Payé cash (€)","Payé carte (€)","Payé le","Garantie","Signé le","Fiche créée par"]];
+  for(const f of weekFiches()) rows.push([dt(f.createdAt),f.name,f.phone,f.mail,f.scooter,f.work,num(f.price)!=null?String(num(f.price)).replace(".",","):"",LABEL[f.status],dt(f.readyAt),dt(f.calledAt),fr(f.paidCash),fr(f.paidCard),paidTotal(f)>0?dt(f.paidAt):"",f.warranty?"Oui"+(f.wSupplier?" ("+f.wSupplier+")":"")+" – "+(WSTATUS[f.wStatus||"a_declarer"]):"",dt(f.signedAt),f.createdBy]);
   const csv="﻿"+rows.map(r=>r.map(cell).join(";")).join("\r\n");
   const [s]=weekRange();
   const a=document.createElement("a");
@@ -625,9 +819,38 @@ $("list").addEventListener("click", async ev=>{
     return;
   }
   if(act==="addphotos"){ addPhotosFor=id; $("add-photos").click(); return; }
+  if(act==="pieceopen"){ pieceOpen=pieceOpen===id?null:id; pieceDraft={name:"",qty:"1",sup:"",urg:false}; render(); return; }
+  if(act==="piececlose"){ pieceOpen=null; render(); return; }
+  if(act==="piecesave"){
+    const name=pieceDraft.name.trim(), qty=Math.max(1,parseInt(pieceDraft.qty,10)||1);
+    if(!name){ const e=$("pdErr"); if(e) e.textContent="Indique l'article à commander."; return; }
+    b.disabled=true;
+    try{
+      await addDoc(col,{kind:"piece",name,qty,supplier:pieceDraft.sup.trim(),urgent:!!pieceDraft.urg,ficheId:id,note:"",status:"acommander",createdAt:Date.now(),createdBy:me||""});
+      if(f.status==="encours") await updateDoc(doc(col,id),{status:"piece"});
+      pieceOpen=null; render();
+    }catch(e){ fail(e); b.disabled=false; }
+    return;
+  }
+  if(act==="waropen"){ warOpen=warOpen===id?null:id; warNote=""; render(); return; }
+  if(act==="warlang"){ warLang=b.dataset.lang; warNote=""; render(); return; }
+  if(act==="warcopy"){ const ok=await copyText(($("warText")||{}).value||warMsg(f,warLang)); warNote=ok?"Message copié. Colle-le dans ton e-mail ou WhatsApp au fournisseur.":"La copie n'a pas marché : sélectionne le texte et copie-le à la main."; render(); return; }
+  if(act==="warmail"){
+    const body=($("warText")||{}).value||warMsg(f,warLang), subj=(warLang==="en"?"Warranty claim – ":"Demande de garantie – ")+(f.scooter||"")+" – "+ficheNo(f);
+    location.href="mailto:?subject="+encodeURIComponent(subj)+"&body="+encodeURIComponent(body); return;
+  }
+  if(act==="warai"){
+    const ok=await copyText(aiPrompt(f,warLang));
+    window.open("https://claude.ai/new","_blank","noopener");
+    warNote=ok?"Demande copiée. Dans Claude, colle-la (appui long, Coller) et envoie.":"La copie n'a pas marché : copie le message ci-dessus à la main et demande à l'IA de l'améliorer.";
+    render(); return;
+  }
+  if(act==="sign"){ openSig(f); return; }
   if(act==="edit"){
     editing=id; $("f-name").value=f.name||""; $("f-phone").value=f.phone||""; $("f-mail").value=f.mail||""; $("f-scooter").value=f.scooter||"";
     $("f-price").value=num(f.price)!=null?String(num(f.price)).replace(".",","):""; $("f-work").value=f.work||"";
+    $("f-war").checked=!!f.warranty; $("f-wbox").hidden=!f.warranty;
+    $("f-wdate").value=f.wDate||""; $("f-winv").value=f.wInvoice||""; $("f-wser").value=f.wSerial||""; $("f-wsup").value=f.wSupplier||""; $("f-wprob").value=f.wProblem||"";
     $("formTitle").textContent="Modifier la fiche"; $("save").textContent="Enregistrer les changements"; $("cancel").hidden=false;
     $("form").scrollIntoView({block:"start"}); return;
   }
@@ -635,7 +858,7 @@ $("list").addEventListener("click", async ev=>{
   try{
     const ref=doc(col,id);
     if(act==="del"){
-      if(f.photoCount>0){ try{ const ps=await loadPhotos(id,true); for(const p of ps) await deleteDoc(doc(photosCol,p.id)); }catch(e){ console.error(e); } }
+      if(f.photoCount>0||f.signedAt){ try{ const ps=await loadPhotos(id,true); for(const p of ps) await deleteDoc(doc(photosCol,p.id)); }catch(e){ console.error(e); } }
       delete photoCache[id]; await deleteDoc(ref);
     }
     else if(act==="piece") await updateDoc(ref,{status:"piece"});
@@ -653,7 +876,92 @@ $("list").addEventListener("click", async ev=>{
   }catch(e){fail(e);b.disabled=false}
 });
 
-$("list").addEventListener("input",ev=>{ const k=ev.target.dataset&&ev.target.dataset.pay; if(k) payDraft[k]=ev.target.value; });
+$("list").addEventListener("input",ev=>{
+  const k=ev.target.dataset&&ev.target.dataset.pay; if(k) payDraft[k]=ev.target.value;
+  const pd=ev.target.dataset&&ev.target.dataset.pd; if(pd) pieceDraft[pd]=ev.target.type==="checkbox"?ev.target.checked:ev.target.value;
+});
+$("list").addEventListener("change",async ev=>{
+  const pd=ev.target.dataset&&ev.target.dataset.pd; if(pd&&ev.target.type==="checkbox") pieceDraft[pd]=ev.target.checked;
+  if(ev.target.dataset&&ev.target.dataset.actSelect==="wstatus"){
+    try{ await updateDoc(doc(col,ev.target.dataset.id),{wStatus:ev.target.value}); warNote=""; }catch(e){ fail(e); }
+  }
+});
+
+// ---------- Onglet Pièces ----------
+$("p-form").addEventListener("submit",async ev=>{
+  ev.preventDefault();
+  const name=$("p-name").value.trim(), qty=Math.max(1,parseInt($("p-qty").value,10)||1);
+  if(!name){ $("p-status").textContent="Indique l'article qui manque."; return; }
+  $("p-save").disabled=true; $("p-status").textContent="";
+  try{
+    await addDoc(col,{kind:"piece",name,qty,supplier:$("p-sup").value.trim(),urgent:$("p-urg").checked,ficheId:"",note:$("p-note").value.trim(),status:"acommander",createdAt:Date.now(),createdBy:me||""});
+    $("p-form").reset(); $("p-qty").value="1";
+  }catch(e){ console.error(e); $("p-status").textContent="L'enregistrement n'a pas marché. Vérifiez la connexion et réessayez."; }
+  $("p-save").disabled=false;
+});
+$("p-list").addEventListener("click",async ev=>{
+  const b=ev.target.closest("button[data-pact]"); if(!b||!col) return;
+  const act=b.dataset.pact;
+  if(act==="copygroup"){
+    const s=b.dataset.sup||"", list=pieces.filter(p=>p.status==="acommander"&&(p.supplier||"")===s);
+    const t="Commande "+SHOP.name+(s?" – "+s:"")+" :\n"+list.map(p=>"- "+p.name+" x"+p.qty).join("\n");
+    const ok=await copyText(t); b.textContent=ok?"Liste copiée ✓":"Copie impossible"; return;
+  }
+  const id=b.dataset.id, p=pieces.find(x=>x.id===id); if(!p) return;
+  if(act==="askdel"){ pConfirmDel=id; render(); return; }
+  if(act==="nodel"){ pConfirmDel=null; render(); return; }
+  b.disabled=true;
+  try{
+    const ref=doc(col,id);
+    if(act==="del"){ await deleteDoc(ref); pConfirmDel=null; }
+    else if(act==="commande") await updateDoc(ref,{status:"commande",orderedAt:p.orderedAt||Date.now(),receivedAt:null});
+    else if(act==="acommander") await updateDoc(ref,{status:"acommander",orderedAt:null});
+    else if(act==="recu"){
+      await updateDoc(ref,{status:"recu",receivedAt:Date.now()});
+      const f=p.ficheId&&fiches.find(x=>x.id===p.ficheId);
+      if(f&&f.status==="piece"&&!pieces.some(o=>o.id!==id&&o.ficheId===f.id&&o.status!=="recu")) await updateDoc(doc(col,f.id),{status:"encours"});
+    }
+  }catch(e){ console.error(e); b.disabled=false; }
+});
+
+// ---------- Signature ----------
+let sigCtx=null, sigDrawn=false, sigDown=false;
+function sizeSig(){
+  const c=$("sig-pad"), r=c.getBoundingClientRect(), dpr=window.devicePixelRatio||1;
+  c.width=Math.round(r.width*dpr); c.height=Math.round(r.height*dpr);
+  sigCtx=c.getContext("2d"); sigCtx.setTransform(dpr,0,0,dpr,0,0);
+  sigCtx.fillStyle="#fff"; sigCtx.fillRect(0,0,r.width,r.height);
+  sigCtx.lineWidth=2.6; sigCtx.lineCap="round"; sigCtx.lineJoin="round"; sigCtx.strokeStyle="#0f1712"; sigDrawn=false;
+}
+function openSig(f){
+  sigFor=f.id; $("sig-err").textContent="";
+  $("sig-who").textContent=(f.name||"Client")+" · bon n° "+ficheNo(f)+" — le client signe avec le doigt dans le cadre blanc.";
+  $("sig-modal").hidden=false; sizeSig(); $("sig-pad").focus();
+}
+function closeSig(){ $("sig-modal").hidden=true; sigFor=null; }
+const pt=e=>{ const r=$("sig-pad").getBoundingClientRect(); return [e.clientX-r.left,e.clientY-r.top]; };
+$("sig-pad").addEventListener("pointerdown",e=>{ e.preventDefault(); $("sig-pad").setPointerCapture(e.pointerId); sigDown=true; const [x,y]=pt(e); sigCtx.beginPath(); sigCtx.moveTo(x,y); sigCtx.lineTo(x+0.1,y+0.1); sigCtx.stroke(); sigDrawn=true; });
+$("sig-pad").addEventListener("pointermove",e=>{ if(!sigDown) return; const [x,y]=pt(e); sigCtx.lineTo(x,y); sigCtx.stroke(); });
+["pointerup","pointercancel","pointerleave"].forEach(t=>$("sig-pad").addEventListener(t,()=>{ sigDown=false; }));
+$("sig-clear").onclick=sizeSig;
+$("sig-cancel").onclick=closeSig;
+$("sig-modal").addEventListener("keydown",e=>{ if(e.key==="Escape") closeSig(); });
+$("sig-ok").onclick=async ()=>{
+  if(!sigDrawn){ $("sig-err").textContent="Le client doit d'abord signer dans le cadre."; return; }
+  const id=sigFor, f=fiches.find(x=>x.id===id); if(!f){ closeSig(); return; }
+  const src=$("sig-pad"), out=document.createElement("canvas"); out.width=600; out.height=Math.round(600*src.height/src.width);
+  out.getContext("2d").drawImage(src,0,0,out.width,out.height);
+  const data=out.toDataURL("image/png");
+  $("sig-ok").disabled=true; $("sig-err").textContent="Enregistrement…";
+  try{
+    const old=photoCache[id]?photoCache[id]:await loadPhotos(id,true).catch(()=>[]);
+    for(const p of old.filter(p=>p.kind==="signature")){ try{ await deleteDoc(doc(photosCol,p.id)); }catch(e){} }
+    await addDoc(photosCol,{ficheId:id,kind:"signature",data,createdAt:Date.now(),createdBy:me||""});
+    await updateDoc(doc(col,id),{signedAt:Date.now()});
+    delete photoCache[id]; closeSig();
+  }catch(e){ $("sig-err").textContent=photoErr(e).replace("Les photos","La signature"); }
+  $("sig-ok").disabled=false;
+};
 
 // ---------- Installation sur le téléphone ----------
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
@@ -678,14 +986,16 @@ if(Object.values(firebaseConfig).some(v=>v==="A_REMPLIR")){
     $("boot").hidden=true;
     if(unsub){unsub();unsub=null}
     if(!user){
-      me=null; fiches=[]; loaded=false; $("app").hidden=true; $("userBox").hidden=true; $("login").hidden=false; return;
+      me=null; fiches=[]; pieces=[]; loaded=false; $("app").hidden=true; $("userBox").hidden=true; $("login").hidden=false; return;
     }
     me=(user.email||"").toLowerCase(); seeTotals=false;
     empreinte(me).then(h=>{ if(me===(user.email||"").toLowerCase()){ seeTotals=allowed.includes(h); render(); } }).catch(()=>{});
     $("login").hidden=true; $("l-pass").value=""; $("app").hidden=false; $("userBox").hidden=false; $("userMail").textContent=me;
     note=""; render();
     unsub=onSnapshot(col,snap=>{
-      fiches=snap.docs.map(x=>{const o={...x.data(),id:x.id}; if(!LABEL[o.status]) o.status="encours"; return o})
+      const all=snap.docs.map(x=>({...x.data(),id:x.id}));
+      pieces=all.filter(o=>o.kind==="piece").map(o=>{ if(!PSTATUS[o.status]) o.status="acommander"; o.qty=Math.max(1,parseInt(o.qty,10)||1); return o; });
+      fiches=all.filter(o=>!o.kind).map(o=>{ if(!LABEL[o.status]) o.status="encours"; return o; })
         .sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
       loaded=true; note=""; render();
     },e=>{
