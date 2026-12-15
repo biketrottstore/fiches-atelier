@@ -339,6 +339,14 @@ textarea.msgbox{min-height:180px;font-size:14px}
         </div>
         <label for="o-acc">Accessoires fournis<input id="o-acc" type="text" placeholder="ex. chargeur, facture d'origine, antivol"></label>
         <label for="o-note">Remarques<textarea id="o-note" placeholder="ex. pneu arrière à changer, petite rayure sur la colonne"></textarea></label>
+        <div class="photos-in">
+          <span style="font-weight:600;font-size:14px">Photos pour l'annonce</span>
+          <div class="wrap">
+            <span class="btn file-btn" role="button">📷 Prendre / ajouter des photos<input id="o-photos" type="file" accept="image/*" multiple aria-label="Prendre ou ajouter des photos de la trottinette"></span>
+          </div>
+          <p class="hint">Prends-la de face, de côté, le deck, l'écran et les défauts éventuels. 10 photos maximum.</p>
+          <div class="thumbs" id="o-thumbs"></div>
+        </div>
         <p class="hint" id="o-hint">Dépôt-vente : quand elle est vendue, le client reçoit le prix demandé, et la différence reste au magasin.</p>
         <p class="err" id="o-status" role="alert"></p>
         <div class="wrap">
@@ -348,6 +356,7 @@ textarea.msgbox{min-height:180px;font-size:14px}
       </form>
       <section class="panel occ-sum" id="o-sum" hidden aria-label="Résumé occasions"></section>
       <div class="list" id="o-list"></div>
+      <input id="o-add" type="file" accept="image/*" multiple hidden>
     </div>
     <datalist id="dl-art">
       <option value="Pneu 10x3 route"><option value="Pneu 10x3 tout-terrain"><option value="Pneu 11 pouces"><option value="Pneu 8,5 pouces">
@@ -941,7 +950,11 @@ $("list").addEventListener("change",async ev=>{
 
 // ---------- Onglet Occasions ----------
 const OSTATUS={avendre:"En vente", vendu:"Vendue", rendu:"Rendue au client"};
-let occasions=[], oType="depot", oEditing=null, oConfirmDel=null, oSellFor=null;
+let occasions=[], oType="depot", oEditing=null, oConfirmDel=null, oSellFor=null, oPending=[], oOpen=null, oAddFor=null, oNote="";
+const MAX_OCC_PHOTOS=10;
+function renderOPending(){ $("o-thumbs").innerHTML=oPending.map((p,i)=>`<span class="thumb"><img src="${p}" alt="Photo ${i+1} à ajouter"><button type="button" data-orm="${i}" aria-label="Retirer la photo ${i+1}">✕</button></span>`).join(""); }
+function dataToFile(data,name){ const [h,b]=data.split(","), bin=atob(b), u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i); return new File([u],name,{type:(h.match(/:(.*?);/)||[])[1]||"image/jpeg"}); }
+function slug(t){ return String(t||"trottinette").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-zA-Z0-9]+/g,"-").replace(/^-|-$/g,"").toLowerCase()||"trottinette"; }
 function oMargin(o){
   const pr=num(o.soldPrice!=null?o.soldPrice:o.price), c=num(o.cost);
   if(pr==null||c==null) return null; return pr-c;
@@ -976,8 +989,25 @@ function occRow(o){
     ${money.length?`<div class="meta"><b>${esc(money.join(" · "))}</b></div>`:""}
     ${o.acc?`<div class="meta">Avec : ${esc(o.acc)}</div>`:""}
     ${o.note?`<div class="meta">${esc(o.note)}</div>`:""}
+    <div class="wrap"><button class="small" data-oact="photos" data-id="${o.id}" aria-expanded="${oOpen===o.id}">${oOpen===o.id?"Masquer les photos":"📷 Photos ("+(o.photoCount||0)+")"}</button></div>
+    ${oOpen===o.id?occPhotos(o):""}
     <div class="meta">Entrée ${esc(when(o.createdAt))}${o.createdBy?" par "+esc(o.createdBy):""}${o.soldAt?" · vendue "+esc(when(o.soldAt)):""}${o.returnedAt?" · rendue "+esc(when(o.returnedAt)):""}</div>
     <div class="wrap actions">${a}</div></div>`;
+}
+function occPhotos(o){
+  const ph=photoCache[o.id];
+  let h=`<div class="gbox">`;
+  if(!ph) h+=`<p class="msg">Chargement des photos…</p>`;
+  else if(!ph.length) h+=`<p class="msg">Pas encore de photo.</p>`;
+  else h+=`<div class="thumbs">${ph.map((p,i)=>`<a href="${p.data}" target="_blank" rel="noopener"><img src="${p.data}" alt="Photo ${i+1} de ${esc(o.model||"la trottinette")}"></a>`).join("")}</div>`;
+  if(oNote) h+=`<p class="err" role="alert">${esc(oNote)}</p>`;
+  h+=`<div class="wrap">`;
+  if(ph&&ph.length){
+    h+=`<button class="primary" data-oact="share" data-id="${o.id}">Partager l'annonce + photos</button><button data-oact="dl" data-id="${o.id}">Télécharger les photos</button>`;
+  }
+  if((o.photoCount||0)<MAX_OCC_PHOTOS) h+=`<button data-oact="addph" data-id="${o.id}">Ajouter des photos</button>`;
+  h+=`</div><p class="hint">« Partager » ouvre le menu du téléphone : choisis Facebook, Marketplace, WhatsApp ou 2ememain. Le texte de l'annonce est aussi copié : il suffit de le coller.</p></div>`;
+  return h;
 }
 function renderOcc(){
   const forSale=occasions.filter(o=>o.status==="avendre").sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
@@ -1001,7 +1031,24 @@ function setOType(t){
   $("o-cost-l").textContent=t==="depot"?"Prix demandé par le client":"Prix de rachat payé au client";
   $("o-hint").textContent=t==="depot"?"Dépôt-vente : quand elle est vendue, le client reçoit le prix demandé, et la différence reste au magasin.":"Reprise : le magasin rachète la trottinette. La marge, c'est le prix de vente moins le prix de rachat.";
 }
-function resetOcc(){ $("o-form").reset(); oEditing=null; setOType("depot"); $("o-title").textContent="Nouvelle occasion"; $("o-save").textContent="Enregistrer l'occasion"; $("o-cancel").hidden=true; $("o-status").textContent=""; }
+function resetOcc(){ oPending=[]; renderOPending(); $("o-form").reset(); oEditing=null; setOType("depot"); $("o-title").textContent="Nouvelle occasion"; $("o-save").textContent="Enregistrer l'occasion"; $("o-cancel").hidden=true; $("o-status").textContent=""; }
+$("o-photos").addEventListener("change",async ev=>{
+  const o=oEditing&&occasions.find(x=>x.id===oEditing);
+  const room=MAX_OCC_PHOTOS-oPending.length-((o&&o.photoCount)||0);
+  if(room<=0){ $("o-status").textContent="10 photos maximum par trottinette."; ev.target.value=""; return; }
+  $("o-status").textContent="Préparation des photos…";
+  oPending=oPending.concat(await readFiles(ev.target.files,room)); ev.target.value=""; $("o-status").textContent=""; renderOPending();
+});
+$("o-thumbs").addEventListener("click",ev=>{ const b=ev.target.closest("button[data-orm]"); if(!b) return; oPending.splice(+b.dataset.orm,1); renderOPending(); });
+$("o-add").addEventListener("change",async ev=>{
+  const id=oAddFor, o=occasions.find(x=>x.id===id); if(!o){ ev.target.value=""; return; }
+  const room=MAX_OCC_PHOTOS-(o.photoCount||0);
+  const list=await readFiles(ev.target.files,room); ev.target.value="";
+  if(!list.length) return;
+  oNote="Envoi des photos…"; render();
+  try{ await savePhotos(id,list); await loadPhotos(id,true); oNote=""; }catch(e){ oNote=photoErr(e); }
+  render();
+});
 $("o-type").addEventListener("click",ev=>{const b=ev.target.closest("button"); if(b) setOType(b.dataset.t);});
 $("o-cancel").onclick=resetOcc;
 $("o-form").addEventListener("submit",async ev=>{
@@ -1013,9 +1060,12 @@ $("o-form").addEventListener("submit",async ev=>{
   const d={type:oType,model,state:$("o-state").value,km:$("o-km").value.trim(),serial:$("o-ser").value.trim(),name:$("o-name").value.trim(),phone:$("o-phone").value.trim(),cost,price,acc:$("o-acc").value.trim(),note:$("o-note").value.trim()};
   $("o-save").disabled=true; $("o-status").textContent="";
   try{
+    let id=oEditing;
     if(oEditing) await updateDoc(doc(col,oEditing),d);
-    else await addDoc(col,{...d,kind:"occasion",status:"avendre",createdAt:Date.now(),createdBy:me||""});
+    else { const ref=await addDoc(col,{...d,kind:"occasion",status:"avendre",createdAt:Date.now(),createdBy:me||"",photoCount:0}); id=ref.id; }
+    const toSave=oPending.slice();
     resetOcc();
+    if(toSave.length){ try{ await savePhotos(id,toSave); delete photoCache[id]; }catch(e){ $("o-status").textContent=photoErr(e); } }
   }catch(e){ console.error(e); $("o-status").textContent="L'enregistrement n'a pas marché. Vérifiez la connexion et réessayez."; }
   $("o-save").disabled=false;
 });
@@ -1027,8 +1077,32 @@ $("o-list").addEventListener("click",async ev=>{
   if(act==="sell"){ oSellFor=id; render(); const i=$("o-sold-"+id); if(i) i.focus(); return; }
   if(act==="nosell"){ oSellFor=null; render(); return; }
   if(act==="ad"){ const ok=await copyText(oAd(o)); b.textContent=ok?"Annonce copiée ✓":"Copie impossible"; return; }
+  if(act==="photos"){
+    oNote="";
+    if(oOpen===id){ oOpen=null; render(); return; }
+    oOpen=id; render();
+    try{ await loadPhotos(id,true); }catch(e){ oNote=photoErr(e); photoCache[id]=[]; }
+    render(); return;
+  }
+  if(act==="addph"){ oAddFor=id; $("o-add").click(); return; }
+  if(act==="dl"||act==="share"){
+    const ph=(photoCache[id]||[]).filter(p=>p.data&&p.kind!=="signature");
+    const files=ph.map((p,i)=>dataToFile(p.data,slug(o.model)+"-"+(i+1)+".jpg"));
+    if(act==="share"){
+      await copyText(oAd(o));
+      if(navigator.canShare&&navigator.canShare({files})){
+        try{ await navigator.share({files,title:o.model||"Trottinette",text:oAd(o)}); }catch(e){ if(e.name!=="AbortError"){ oNote="Le partage n'a pas marché. Utilise « Télécharger les photos »."; render(); } }
+        return;
+      }
+      oNote="Ce téléphone ne permet pas le partage direct : les photos vont être téléchargées, et le texte de l'annonce est copié.";
+      render();
+    }
+    for(const f of files){ const a=document.createElement("a"); a.href=URL.createObjectURL(f); a.download=f.name; document.body.appendChild(a); a.click(); a.remove(); await new Promise(r=>setTimeout(r,350)); }
+    if(act==="dl"){ b.textContent="Photos téléchargées ✓"; }
+    return;
+  }
   if(act==="edit"){
-    oEditing=id; setOType(o.type);
+    oEditing=id; oPending=[]; renderOPending(); setOType(o.type);
     $("o-model").value=o.model||""; $("o-state").value=o.state||"Bon état"; $("o-km").value=o.km||""; $("o-ser").value=o.serial||"";
     $("o-name").value=o.name||""; $("o-phone").value=o.phone||""; $("o-cost").value=o.cost||""; $("o-price").value=o.price||""; $("o-acc").value=o.acc||""; $("o-note").value=o.note||"";
     $("o-title").textContent="Modifier l'occasion"; $("o-save").textContent="Enregistrer les modifications"; $("o-cancel").hidden=false;
@@ -1037,7 +1111,10 @@ $("o-list").addEventListener("click",async ev=>{
   b.disabled=true;
   try{
     const ref=doc(col,id);
-    if(act==="del"){ await deleteDoc(ref); oConfirmDel=null; }
+    if(act==="del"){
+      if(o.photoCount>0){ try{ const ps=await loadPhotos(id,true); for(const p of ps) await deleteDoc(doc(photosCol,p.id)); }catch(e){ console.error(e); } }
+      delete photoCache[id]; await deleteDoc(ref); oConfirmDel=null; if(oOpen===id) oOpen=null;
+    }
     else if(act==="sold"){
       const v=$("o-sold-"+id).value.trim(), n=num(v);
       if(n==null){ b.disabled=false; $("o-sold-"+id).focus(); return; }
