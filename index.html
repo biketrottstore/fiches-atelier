@@ -424,14 +424,14 @@ async function empreinte(texte){
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot, getDocs, query, where, increment } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, collection, addDoc, updateDoc, deleteDoc, setDoc, doc, onSnapshot, getDocs, query, where, increment } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const $ = id => document.getElementById(id);
 const LABEL = {encours:"En cours", piece:"Attente de pièce", pret:"Terminé, à rappeler", rappele:"Client prévenu", termine:"Terminé, récupérée"};
 const STATUSES = ["encours","piece","pret","rappele","termine"];
 const SHOP = {name:"Bike Trott Store", addr:"Chaussée d'Alsemberg 144, 1060 Saint-Gilles", phone:"+32 487 91 76 96", mail:"info@biketrottstore.com", hours:"Mardi – samedi, 12h00 – 20h00", web:"biketrottstore.com"};
 const MAX_PHOTOS = 6;
-let photosCol=null, pending=[], photoCache={}, photoOpen=null, addPhotosFor=null, photoNote="";
+let annCol=null, annPhCol=null, photosCol=null, pending=[], photoCache={}, photoOpen=null, addPhotosFor=null, photoNote="";
 const paidTotal = f => (num(f.paidCash)||0)+(num(f.paidCard)||0);
 const sumOf = (list,key) => list.reduce((t,f)=>t+(num(f[key])||0),0);
 let payOpen=null, payDraft={cash:"",carte:""};
@@ -963,6 +963,42 @@ function oAd(o){
   const lines=[o.model||"Trottinette électrique", o.state?("État : "+o.state.toLowerCase()):"", o.km?("Kilométrage : "+o.km+" km"):"", o.acc?("Fournie avec : "+o.acc):"", num(o.price)!=null?("Prix : "+eur(o.price)):"", "", "Contrôlée par notre atelier. À voir en boutique :", SHOP.name+", "+SHOP.addr, SHOP.hours, "WhatsApp : "+SHOP.phone];
   return lines.filter((l,i)=>l!==""||i===6).join("\n");
 }
+function oInsta(o){
+  const t=[
+    "🛴 "+(o.model||"Trottinette électrique")+" d'occasion",
+    o.state?"✅ "+o.state:"",
+    o.km?"📍 "+o.km+" km":"",
+    o.acc?"🎁 Avec : "+o.acc:"",
+    num(o.price)!=null?"💶 "+eur(o.price):"",
+    "",
+    "🔧 Contrôlée par notre atelier",
+    "📍 "+SHOP.addr,
+    "📲 Infos et essai : WhatsApp "+SHOP.phone+" ou en DM",
+    "",
+    "#trottinetteelectrique #trottinette #occasion #bruxelles #saintgilles #escooter #biketrottstore"+(o.model?" #"+String(o.model).split(/\s+/)[0].normalize("NFD").replace(/[^a-zA-Z0-9]/g,"").toLowerCase():"")
+  ];
+  return t.filter((l,i)=>l!==""||i===5||i===9).join("\n");
+}
+function thumbOf(data){
+  return new Promise(ok=>{ const img=new Image(); img.onload=()=>{ const m=480, s=Math.min(1,m/Math.max(img.width,img.height)); const c=document.createElement("canvas"); c.width=Math.round(img.width*s); c.height=Math.round(img.height*s); c.getContext("2d").drawImage(img,0,0,c.width,c.height); ok(c.toDataURL("image/jpeg",0.7)); }; img.onerror=()=>ok(""); img.src=data; });
+}
+async function clearAnnPhotos(id){
+  const snap=await getDocs(query(annPhCol,where("annonceId","==",id)));
+  for(const d of snap.docs) await deleteDoc(doc(annPhCol,d.id));
+}
+async function publishOcc(o){
+  const ph=realPhotos(await loadPhotos(o.id,true));
+  await clearAnnPhotos(o.id);
+  for(let i=0;i<ph.length;i++) await addDoc(annPhCol,{annonceId:o.id,order:i,data:ph[i].data});
+  const thumb=ph.length?await thumbOf(ph[0].data):"";
+  await setDoc(doc(annCol,o.id),{model:o.model||"",state:o.state||"",km:o.km||"",price:o.price||"",acc:o.acc||"",thumb,photoCount:ph.length,publishedAt:o.publishedAt||Date.now(),updatedAt:Date.now()});
+  await updateDoc(doc(col,o.id),{published:true,publishedAt:o.publishedAt||Date.now()});
+}
+async function unpublishOcc(o){
+  try{ await clearAnnPhotos(o.id); await deleteDoc(doc(annCol,o.id)); }catch(e){ console.error(e); }
+  if(o.published) await updateDoc(doc(col,o.id),{published:false}).catch(()=>{});
+}
+function confirmNoPhoto(o){ return window.confirm("Cette trottinette n'a pas encore de photo. La publier quand même sur le site ?"); }
 function occRow(o){
   const m=oMargin(o);
   let a="";
@@ -970,7 +1006,10 @@ function occRow(o){
     if(oSellFor===o.id){
       a+=`<span class="euro" style="max-width:160px"><input id="o-sold-${o.id}" type="text" inputmode="decimal" value="${esc(num(o.price)!=null?String(num(o.price)).replace(".",","):"")}" aria-label="Prix de vente final"><span aria-hidden="true">€</span></span><button class="ready" data-oact="sold" data-id="${o.id}">Confirmer la vente</button><button data-oact="nosell" data-id="${o.id}">Annuler</button>`;
     } else a+=`<button class="ready" data-oact="sell" data-id="${o.id}">Vendue</button>`;
-    a+=`<button data-oact="ad" data-id="${o.id}">Copier l'annonce</button><button data-oact="edit" data-id="${o.id}">Modifier</button>`;
+    a+= o.published
+      ? `<button data-oact="unpub" data-id="${o.id}">Retirer du site</button>`
+      : `<button class="primary" data-oact="pub" data-id="${o.id}">🌐 Publier sur le site</button>`;
+    a+=`<button data-oact="ad" data-id="${o.id}">Copier l'annonce</button><button data-oact="insta" data-id="${o.id}">Texte Instagram</button><button data-oact="edit" data-id="${o.id}">Modifier</button>`;
     if(o.type==="depot") a+=`<button data-oact="rendu" data-id="${o.id}">Rendue au client</button>`;
   } else a+=`<button data-oact="avendre" data-id="${o.id}">Remettre en vente</button>`;
   if(o.type==="depot"&&o.status==="vendu"&&o.phone) a+=`<a class="btn" href="https://wa.me/${waNumber(o.phone)}?text=${encodeURIComponent("Bonjour "+(o.name||"")+", bonne nouvelle : votre trottinette "+(o.model||"")+" est vendue ! Vous pouvez passer au magasin pour récupérer "+eur(o.cost)+". "+SHOP.name+", "+SHOP.hours+".")}" target="_blank" rel="noopener">Prévenir le client (WhatsApp)</a>`;
@@ -983,7 +1022,7 @@ function occRow(o){
   if(num(o.cost)!=null) money.push((o.type==="depot"?"à reverser au client ":"rachetée ")+eur(o.cost));
   if(seeTotals&&m!=null) money.push("marge "+eur(m));
   return `<div class="piece-row">
-    <div class="t"><span>${esc(o.model||"Trottinette")}</span><span class="pills"><span class="pill ${o.type}">${o.type==="depot"?"Dépôt-vente":"Reprise"}</span><span class="pill ${o.status==="avendre"?"encours":o.status}">${OSTATUS[o.status]}</span></span></div>
+    <div class="t"><span>${esc(o.model||"Trottinette")}</span><span class="pills"><span class="pill ${o.type}">${o.type==="depot"?"Dépôt-vente":"Reprise"}</span><span class="pill ${o.status==="avendre"?"encours":o.status}">${OSTATUS[o.status]}</span>${o.published&&o.status==="avendre"?`<span class="pill sig">Sur le site</span>`:""}</span></div>
     <div class="meta">${esc([o.state,o.km?o.km+" km":"",o.serial?"N° "+o.serial:""].filter(Boolean).join(" · "))}</div>
     <div class="meta">${esc(o.type==="depot"?"Client":"Racheté à")} : ${esc(o.name||"—")}${o.phone?" · "+esc(o.phone):""}</div>
     ${money.length?`<div class="meta"><b>${esc(money.join(" · "))}</b></div>`:""}
@@ -1006,7 +1045,7 @@ function occPhotos(o){
     h+=`<button class="primary" data-oact="share" data-id="${o.id}">Partager l'annonce + photos</button><button data-oact="dl" data-id="${o.id}">Télécharger les photos</button>`;
   }
   if((o.photoCount||0)<MAX_OCC_PHOTOS) h+=`<button data-oact="addph" data-id="${o.id}">Ajouter des photos</button>`;
-  h+=`</div><p class="hint">« Partager » ouvre le menu du téléphone : choisis Facebook, Marketplace, WhatsApp ou 2ememain. Le texte de l'annonce est aussi copié : il suffit de le coller.</p></div>`;
+  h+=`</div><p class="hint">« Partager » ouvre le menu du téléphone : choisis Facebook, Marketplace, WhatsApp ou 2ememain. Le texte de l'annonce est aussi copié : il suffit de le coller. Pour Instagram, utilise plutôt « Texte Instagram ».</p></div>`;
   return h;
 }
 function renderOcc(){
@@ -1046,7 +1085,7 @@ $("o-add").addEventListener("change",async ev=>{
   const list=await readFiles(ev.target.files,room); ev.target.value="";
   if(!list.length) return;
   oNote="Envoi des photos…"; render();
-  try{ await savePhotos(id,list); await loadPhotos(id,true); oNote=""; }catch(e){ oNote=photoErr(e); }
+  try{ await savePhotos(id,list); await loadPhotos(id,true); oNote=""; if(o.published) await publishOcc(o); }catch(e){ oNote=photoErr(e); }
   render();
 });
 $("o-type").addEventListener("click",ev=>{const b=ev.target.closest("button"); if(b) setOType(b.dataset.t);});
@@ -1066,6 +1105,8 @@ $("o-form").addEventListener("submit",async ev=>{
     const toSave=oPending.slice();
     resetOcc();
     if(toSave.length){ try{ await savePhotos(id,toSave); delete photoCache[id]; }catch(e){ $("o-status").textContent=photoErr(e); } }
+    const po=occasions.find(x=>x.id===id);
+    if(po&&po.published){ try{ await publishOcc({...po,...d}); }catch(e){ console.error(e); } }
   }catch(e){ console.error(e); $("o-status").textContent="L'enregistrement n'a pas marché. Vérifiez la connexion et réessayez."; }
   $("o-save").disabled=false;
 });
@@ -1077,6 +1118,15 @@ $("o-list").addEventListener("click",async ev=>{
   if(act==="sell"){ oSellFor=id; render(); const i=$("o-sold-"+id); if(i) i.focus(); return; }
   if(act==="nosell"){ oSellFor=null; render(); return; }
   if(act==="ad"){ const ok=await copyText(oAd(o)); b.textContent=ok?"Annonce copiée ✓":"Copie impossible"; return; }
+  if(act==="insta"){ const ok=await copyText(oInsta(o)); b.textContent=ok?"Texte Instagram copié ✓":"Copie impossible"; return; }
+  if(act==="pub"||act==="unpub"){
+    b.disabled=true; b.textContent=act==="pub"?"Publication…":"Retrait…";
+    try{
+      if(act==="pub"){ if(!(o.photoCount>0)&&!confirmNoPhoto(o)){ b.disabled=false; b.textContent="🌐 Publier sur le site"; return; } await publishOcc(o); }
+      else await unpublishOcc(o);
+    }catch(e){ console.error(e); oNote=e&&e.code==="permission-denied"?"La publication sur le site n'est pas encore autorisée dans Firebase (règle « annonces »).":"La publication n'a pas marché. Vérifiez la connexion et réessayez."; oOpen=id; render(); }
+    return;
+  }
   if(act==="photos"){
     oNote="";
     if(oOpen===id){ oOpen=null; render(); return; }
@@ -1113,14 +1163,16 @@ $("o-list").addEventListener("click",async ev=>{
     const ref=doc(col,id);
     if(act==="del"){
       if(o.photoCount>0){ try{ const ps=await loadPhotos(id,true); for(const p of ps) await deleteDoc(doc(photosCol,p.id)); }catch(e){ console.error(e); } }
+      if(o.published) await unpublishOcc(o);
       delete photoCache[id]; await deleteDoc(ref); oConfirmDel=null; if(oOpen===id) oOpen=null;
     }
     else if(act==="sold"){
       const v=$("o-sold-"+id).value.trim(), n=num(v);
       if(n==null){ b.disabled=false; $("o-sold-"+id).focus(); return; }
       await updateDoc(ref,{status:"vendu",soldPrice:v,soldAt:Date.now(),returnedAt:null}); oSellFor=null;
+      if(o.published) await unpublishOcc(o);
     }
-    else if(act==="rendu") await updateDoc(ref,{status:"rendu",returnedAt:Date.now(),soldAt:null});
+    else if(act==="rendu"){ await updateDoc(ref,{status:"rendu",returnedAt:Date.now(),soldAt:null}); if(o.published) await unpublishOcc(o); }
     else if(act==="avendre") await updateDoc(ref,{status:"avendre",soldAt:null,returnedAt:null,soldPrice:null});
   }catch(e){ console.error(e); b.disabled=false; }
 });
@@ -1209,7 +1261,7 @@ if(Object.values(firebaseConfig).some(v=>v==="A_REMPLIR")){
   $("boot").textContent="L'application n'est pas encore configurée : la configuration Firebase doit être collée en haut du script de ce fichier.";
 }else{
   const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app);
-  col=collection(db,"fiches"); photosCol=collection(db,"photos");
+  col=collection(db,"fiches"); photosCol=collection(db,"photos"); annCol=collection(db,"annonces"); annPhCol=collection(db,"annonce_photos");
   const allowed=VOIENT_LES_TOTAUX.map(x=>x.trim().toLowerCase());
 
   $("login").addEventListener("submit", async ev=>{
