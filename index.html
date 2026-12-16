@@ -339,6 +339,7 @@ html.light button.danger{color:var(--warn)!important}
 .qg span{width:100%;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
 .qg button{border-radius:999px;padding:8px 12px;font-size:14px;font-weight:600}
 .qg button.hit{background:var(--accent)!important;color:#fff!important;border-color:var(--accent)!important;transform:scale(.96)}
+.qmore{display:flex;flex-direction:column;gap:10px}.qmore>summary{cursor:pointer;font-weight:700;color:var(--accent-text);list-style:none;font-size:14px}.qmore[open]>summary{margin-bottom:6px}
 .qg .qundo{color:var(--muted);font-weight:500}
 #themeBtn{width:40px;height:40px;padding:0;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-size:18px;flex:none}
 @media print{body{background:#fff;color:#000}.card{animation:none}}
@@ -444,49 +445,6 @@ document.addEventListener('DOMContentLoaded',function(){set(h.classList.contains
         <label for="f-price">Prix en euros
           <span class="euro"><input id="f-price" type="text" inputmode="decimal" placeholder="85"><span aria-hidden="true">€</span></span>
         </label>
-        <label for="f-presta">Ajouter une prestation
-          <select id="f-presta">
-            <option value="">Choisir une prestation…</option>
-            <optgroup label="Diagnostic">
-              <option value="Diagnostic">Diagnostic</option>
-              <option value="Diagnostic batterie">Diagnostic batterie</option>
-              <option value="Diagnostic électrique">Diagnostic électrique</option>
-            </optgroup>
-            <optgroup label="Pneus et roues">
-              <option value="Changement de pneu">Changement de pneu</option>
-              <option value="Changement de chambre à air">Changement de chambre à air</option>
-              <option value="Réparation crevaison">Réparation crevaison</option>
-              <option value="Changement de jante">Changement de jante</option>
-              <option value="Roulements de roue">Roulements de roue</option>
-            </optgroup>
-            <optgroup label="Freins">
-              <option value="Changement de plaquettes">Changement de plaquettes</option>
-              <option value="Réglage des freins">Réglage des freins</option>
-              <option value="Purge frein hydraulique">Purge frein hydraulique</option>
-              <option value="Changement câble de frein">Changement câble de frein</option>
-              <option value="Changement disque de frein">Changement disque de frein</option>
-            </optgroup>
-            <optgroup label="Électrique">
-              <option value="Contrôleur">Contrôleur</option>
-              <option value="Remplacement batterie">Remplacement batterie</option>
-              <option value="Remplacement moteur">Remplacement moteur</option>
-              <option value="Changement écran">Changement écran</option>
-              <option value="Changement accélérateur / gâchette">Changement accélérateur / gâchette</option>
-              <option value="Éclairage / clignotants">Éclairage / clignotants</option>
-              <option value="Câblage / connectique">Câblage / connectique</option>
-              <option value="Chargeur">Chargeur</option>
-            </optgroup>
-            <optgroup label="Entretien et réglages">
-              <option value="Entretien complet">Entretien complet</option>
-              <option value="Réglage direction / jeu">Réglage direction / jeu</option>
-              <option value="Serrage général">Serrage général</option>
-              <option value="Suspension / amortisseurs">Suspension / amortisseurs</option>
-              <option value="Paramétrage / mise à jour">Paramétrage / mise à jour</option>
-              <option value="Customisation">Customisation</option>
-            </optgroup>
-          </select>
-        </label>
-        <p class="hint">Chaque prestation choisie s'ajoute à la liste des travaux. Le prix reste à remplir toi-même.</p>
         <div class="quick" id="quick">
           <p class="qt">Appuie pour écrire tout seul ✍️</p>
           <div class="qg"><span>Le client dit</span>
@@ -495,6 +453,12 @@ document.addEventListener('DOMContentLoaded',function(){set(h.classList.contains
           <div class="qg"><span>À faire</span>
             <button type="button" data-q="Changer le pneu">Pneu</button><button type="button" data-q="Changer la chambre à air">Chambre à air</button><button type="button" data-q="Changer les plaquettes de frein">Plaquettes</button><button type="button" data-q="Régler les freins">Régler freins</button><button type="button" data-q="Changer le câble de frein">Câble frein</button><button type="button" data-q="Vérifier le contrôleur">Contrôleur</button><button type="button" data-q="Vérifier la batterie">Batterie</button><button type="button" data-q="Vérifier le chargeur">Chargeur</button><button type="button" data-q="Changer l'écran">Écran</button><button type="button" data-q="Changer l'accélérateur">Accélérateur</button><button type="button" data-q="Resserrer la direction">Direction</button><button type="button" data-q="Entretien complet">Entretien complet</button><button type="button" data-q="Faire un diagnostic">Diagnostic</button>
           </div>
+          <details class="qmore"><summary>+ Plus de choix</summary>
+          <div class="qg"><span>Pneus et roues</span><button type="button" data-q="Réparer la crevaison">Crevaison</button><button type="button" data-q="Changer la jante">Jante</button><button type="button" data-q="Changer les roulements de roue">Roulements</button></div>
+          <div class="qg"><span>Freins</span><button type="button" data-q="Purger le frein hydraulique">Purge hydraulique</button><button type="button" data-q="Changer le disque de frein">Disque de frein</button><button type="button" data-q="Changer le levier de frein">Levier de frein</button></div>
+          <div class="qg"><span>Électrique</span><button type="button" data-q="Remplacer la batterie">Remplacer batterie</button><button type="button" data-q="Remplacer le moteur">Moteur</button><button type="button" data-q="Réparer l'éclairage / les clignotants">Éclairage</button><button type="button" data-q="Réparer le câblage / la connectique">Câblage</button><button type="button" data-q="Diagnostic électrique">Diag. électrique</button><button type="button" data-q="Diagnostic batterie">Diag. batterie</button></div>
+          <div class="qg"><span>Entretien et réglages</span><button type="button" data-q="Serrage général">Serrage général</button><button type="button" data-q="Suspension / amortisseurs">Suspension</button><button type="button" data-q="Paramétrage / mise à jour">Paramétrage</button><button type="button" data-q="Customisation">Customisation</button><button type="button" data-q="Changer la béquille">Béquille</button><button type="button" data-q="Changer le garde-boue">Garde-boue</button></div>
+          </details>
           <div class="qg"><span>Où ?</span>
             <button type="button" data-p="avant">Avant</button><button type="button" data-p="arrière">Arrière</button><button type="button" data-p="avant et arrière">Les deux</button>
             <button type="button" class="qundo" data-undo="1">↩ Effacer la dernière ligne</button>
@@ -1118,11 +1082,6 @@ $("quick").addEventListener("click",ev=>{
   else if(b.dataset.undo) lines.pop();
   w.value=lines.join("\n"); b.classList.add("hit"); setTimeout(()=>b.classList.remove("hit"),250);
   if(navigator.vibrate) navigator.vibrate(8);
-});
-$("f-presta").addEventListener("change",ev=>{
-  const v=ev.target.value; if(!v) return;
-  const w=$("f-work"); w.value=(w.value.trim()?w.value.trim()+"\n":"")+"• "+v;
-  ev.target.value="";
 });
 
 $("f-photos").addEventListener("change", async ev=>{
