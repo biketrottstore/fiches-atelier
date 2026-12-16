@@ -95,7 +95,7 @@ select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .pay{display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line);padding-top:10px}
 .pill.gar{background:#fff1d6;color:#9a5b00} .pill.urg{background:#fde2e1;color:#b3261e} .pill.sig{background:var(--accent-soft);color:var(--accent-text)}
 @media (prefers-color-scheme:dark){.pill.gar{background:#3a2c0e;color:#ffc766}.pill.urg{background:#3d1614;color:#ff8a80}}
-.nav{grid-template-columns:repeat(4,1fr)!important}
+.nav{grid-template-columns:repeat(5,1fr)!important}
 @media (max-width:620px){.nav{grid-template-columns:repeat(2,1fr)!important}}
 .occ-type{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .occ-type button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--ink)}
@@ -154,7 +154,7 @@ button.ready{background:#0b0d0c;border-color:#0b0d0c;color:#fff}
 .nav button[aria-pressed="true"]{background:var(--accent-soft)!important;color:var(--accent-text)!important;box-shadow:none}
 .nav b.badge{position:absolute;top:4px;right:calc(50% - 24px);margin:0}
 @media (max-width:620px){
-  .nav{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:40;grid-template-columns:repeat(4,1fr)!important;margin:0!important}
+  .nav{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:40;grid-template-columns:repeat(5,1fr)!important;margin:0!important}
   main{padding-bottom:110px}
 }
 /* onglets de statut */
@@ -326,6 +326,13 @@ html.light button.danger{color:var(--warn)!important}
 .pushbox{display:flex;gap:12px;align-items:center;justify-content:space-between;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:16px;padding:12px 14px;margin-bottom:14px;box-shadow:var(--shadow)}
 .pushbox div{display:flex;flex-direction:column;gap:2px;font-size:14px}.pushbox span{color:var(--muted);font-size:13px}
 .pushbox button{flex:none}
+.actlist{display:flex;flex-direction:column;gap:8px}
+.act{display:flex;gap:12px;align-items:flex-start;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:11px 14px;box-shadow:var(--shadow);animation:rise .3s both}
+.act time{font-variant-numeric:tabular-nums;font-weight:700;color:var(--muted);min-width:44px;font-size:14px;padding-top:1px}
+.act .ic{font-size:18px;line-height:1.2}
+.act div{display:flex;flex-direction:column;gap:2px;font-size:15px}.act small{color:var(--muted);font-size:13px}
+.act.pay{border-left:4px solid var(--accent)}
+@media (max-width:620px){.nav button{font-size:11.5px!important;padding:8px 2px!important}}
 #themeBtn{width:40px;height:40px;padding:0;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-size:18px;flex:none}
 @media print{body{background:#fff;color:#000}.card{animation:none}}
 </style>
@@ -378,6 +385,7 @@ document.addEventListener('DOMContentLoaded',function(){set(h.classList.contains
       <button type="button" data-v="pieces" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16V8l-9-5-9 5v8l9 5 9-5zM3.3 7.5 12 12l8.7-4.5M12 22V12"/></svg><span>Pièces</span><b class="badge" id="n-pieces" hidden>0</b></button>
       <button type="button" data-v="occasions" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M9 17h6M14 6h3l1 11M6 17l4-8h5"/></svg><span>Occasions</span><b class="badge" id="n-occ" hidden style="background:var(--accent)">0</b></button>
       <button type="button" data-v="cahier" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h5"/></svg><span>Cahier</span></button>
+      <button type="button" data-v="activite" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg><span>Activité</span></button>
     </div>
 
     <!-- Vue atelier -->
@@ -605,6 +613,17 @@ document.addEventListener('DOMContentLoaded',function(){set(h.classList.contains
     </div>
 
     <!-- Vue cahier -->
+    <div id="v-act" hidden style="display:flex;flex-direction:column;gap:16px">
+      <div class="panel">
+        <div class="week">
+          <button type="button" class="small" id="a-prev" aria-label="Jour précédent">◀</button>
+          <strong id="a-label"></strong>
+          <button type="button" class="small" id="a-next" aria-label="Jour suivant">▶</button>
+        </div>
+        <p class="hint" id="a-sum"></p>
+      </div>
+      <div class="actlist" id="a-list"></div>
+    </div>
     <div id="v-cahier" hidden style="display:flex;flex-direction:column;gap:16px">
       <div class="panel">
         <div class="week">
@@ -883,6 +902,8 @@ function cardHtml(f, withActions){
     if(f.status==="encours"||f.status==="piece") a+=`<button data-act="pieceopen" data-id="${f.id}">Pièce à commander</button>`;
     if(f.warranty) a+=`<button data-act="waropen" data-id="${f.id}">${warOpen===f.id?"Fermer la demande garantie":"Demande garantie fournisseur"}</button>`;
     a+=`<button data-act="sign" data-id="${f.id}">${f.signedAt?"Refaire signer":"✍️ Faire signer le client"}</button>`;
+    if(f.suiviId){ const sm="Bonjour "+(String(f.name||"").split(" ")[0])+", suivez la réparation de votre "+(f.scooter||"trottinette")+" en direct ici : "+suiviUrl(f)+" — "+SHOP.name; if(wa) a+=`<a class="btn" target="_blank" rel="noopener" href="https://wa.me/${wa}?text=${encodeURIComponent(sm)}">📲 Envoyer le suivi (WhatsApp)</a>`; a+=`<a class="btn" target="_blank" rel="noopener" href="${suiviUrl(f)}">👁 Voir la page de suivi</a>`; }
+    else a+=`<button data-act="suivi" data-id="${f.id}">📲 Créer le lien de suivi client</button>`;
     a+=`<button data-act="bon" data-id="${f.id}">Bon de dépôt</button>`;
     if(wa) a+=`<a class="btn" target="_blank" rel="noopener" href="https://wa.me/${wa}?text=${encodeURIComponent(bonText(f))}">Envoyer le bon (WhatsApp)</a>`;
     else if(f.mail) a+=`<a class="btn" href="mailto:${encodeURIComponent(f.mail)}?subject=${encodeURIComponent("Votre bon de dépôt "+ficheNo(f))}&body=${encodeURIComponent(bonText(f))}">Envoyer le bon (e-mail)</a>`;
@@ -1053,7 +1074,7 @@ $("form").addEventListener("submit", async ev=>{
   let ficheId=editing;
   try{
     if(editing) await updateDoc(doc(col,editing),d);
-    else{ const ref=await addDoc(col,{...d,status:"encours",createdAt:Date.now(),createdBy:me||"",lastBy:me||"",photoCount:0}); ficheId=ref.id; filter="encours"; setTab(); }
+    else{ const ref=await addDoc(col,{...d,status:"encours",createdAt:Date.now(),createdBy:me||"",lastBy:me||"",suiviId:rid(),photoCount:0}); ficheId=ref.id; filter="encours"; setTab(); }
   }catch(e){fail(e); $("save").disabled=false; return}
   const toSave=pending.slice();
   resetForm();
@@ -1102,7 +1123,7 @@ $("tabs").addEventListener("click",ev=>{const b=ev.target.closest("button");if(!
 $("nav").addEventListener("click",ev=>{
   const b=ev.target.closest("button"); if(!b) return; view=b.dataset.v;
   $("nav").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));
-  $("v-atelier").hidden=view!=="atelier"; $("v-cahier").hidden=view!=="cahier"; $("v-pieces").hidden=view!=="pieces"; $("v-occ").hidden=view!=="occasions";
+  $("v-atelier").hidden=view!=="atelier"; $("v-cahier").hidden=view!=="cahier"; $("v-pieces").hidden=view!=="pieces"; $("v-occ").hidden=view!=="occasions"; $("v-act").hidden=view!=="activite"; if(view==="activite") actSub();
 });
 $("w-prev").onclick=()=>{weekOffset--;render()};
 $("w-next").onclick=()=>{weekOffset++;render()};
@@ -1185,6 +1206,7 @@ $("list").addEventListener("click", async ev=>{
       if(f.photoCount>0||f.signedAt){ try{ const ps=await loadPhotos(id,true); for(const p of ps) await deleteDoc(doc(photosCol,p.id)); }catch(e){ console.error(e); } }
       delete photoCache[id]; await deleteDoc(ref);
     }
+    else if(act==="suivi") await updateDoc(ref,{suiviId:rid(),lastBy:me||""});
     else if(act==="piece") await updateDoc(ref,{lastBy:me||"",status:"piece"});
     else if(act==="pret") await updateDoc(ref,{lastBy:me||"",status:"pret",readyAt:f.readyAt||Date.now(),calledAt:null});
     else if(act==="rappele") await updateDoc(ref,{lastBy:me||"",status:"rappele",calledAt:f.calledAt||Date.now(),doneAt:null});
@@ -1520,6 +1542,31 @@ $("sig-ok").onclick=async ()=>{
 // ---------- Installation sur le téléphone ----------
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
 
+
+// ---------- Activité en direct ----------
+let actDay=0, actUnsubs=[], actA=[], actC=[];
+const ICON={depot:"🆕",encours:"🔧",piece:"📦",pret:"✅",rappele:"📞",termine:"🛵",suivi:"📲",pay:"💶"};
+const NOMS={"ambd.logistics@gmail.com":"Dave","dave.benbaruk@hotmail.fr":"Dave","serialgamingtv@gmail.com":"Le mécano"};
+const who=e=>{ if(NOMS[String(e||"").toLowerCase()]) return NOMS[String(e).toLowerCase()]; e=String(e||""); const n=e.split("@")[0].split(/[._-]/)[0]; return n?n.charAt(0).toUpperCase()+n.slice(1):"?"; };
+function actRender(){
+  const items=[...actA,...actC].sort((x,y)=>y.at-x.at);
+  const d=new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate()+actDay);
+  $("a-label").textContent=actDay===0?"Aujourd'hui":actDay===-1?"Hier":d.toLocaleDateString("fr-BE",{weekday:"long",day:"numeric",month:"long"});
+  $("a-next").disabled=actDay>=0;
+  const cash=actC.reduce((t,c)=>t+(c.cash||0),0), card=actC.reduce((t,c)=>t+(c.carte||0),0);
+  $("a-sum").textContent=actA.length+(actA.length>1?" actions":" action")+(seeTotals?" · encaissé "+eur(cash+card)+" (cash "+eur(cash)+" · carte "+eur(card)+")":"");
+  $("a-list").innerHTML=items.length?items.map(x=>`<div class="act${x.montant!=null?" pay":""}"><time>${new Date(x.at).toLocaleTimeString("fr-BE",{hour:"2-digit",minute:"2-digit"})}</time><span class="ic">${x.montant!=null?ICON.pay:(ICON[x.type]||"•")}</span><div><span><b>${esc(who(x.by))}</b> ${esc(x.montant!=null?"a encaissé "+eur(x.montant)+" ("+[x.cash?"cash "+eur(x.cash):"",x.carte?"carte "+eur(x.carte):""].filter(Boolean).join(" + ")+")":x.text||"")}</span><small>${esc(x.name||"")}${x.scooter?" · "+esc(x.scooter):""}</small></div></div>`).join(""):`<p class="msg">Rien pour ce jour-là.</p>`;
+}
+function actSub(){
+  actUnsubs.forEach(u=>u()); actUnsubs=[]; actA=[]; actC=[];
+  const d=new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate()+actDay); const a=d.getTime(), b=a+86400000;
+  actRender();
+  actUnsubs.push(onSnapshot(query(collection(pushDb,"activite"),where("at",">=",a),where("at","<",b)),sn=>{actA=sn.docs.map(x=>x.data());actRender()},e=>console.error(e)));
+  if(seeTotals) actUnsubs.push(onSnapshot(query(collection(pushDb,"activite_caisse"),where("at",">=",a),where("at","<",b)),sn=>{actC=sn.docs.map(x=>x.data());actRender()},e=>console.error(e)));
+}
+document.addEventListener("click",ev=>{ if(ev.target.id==="a-prev"){actDay--;actSub()} else if(ev.target.id==="a-next"&&actDay<0){actDay++;actSub()} });
+const rid=()=>{ const c="abcdefghijkmnpqrstuvwxyz23456789"; const r=crypto.getRandomValues(new Uint8Array(16)); return [...r].map(x=>c[x%c.length]).join(""); };
+const suiviUrl=f=>"https://biketrottstore.github.io/fiches-atelier/suivi.html?id="+f.suiviId;
 
 // ---------- Notifications push (même appli fermée) ----------
 const VAPID_KEY="BOEk_513ZcZ331-HDjSqwJwQVeQZSw58VtsY7C62-cIB0lRAYXV0AlgkZXOA_bXJFnsm5YIMen2mZQQwhHEU38w";

@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0c1410">
+<title>Suivi de réparation – Bike Trott Store</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&family=Ubuntu:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef2ef;--ink:#0c1410;--muted:#5d6b62;--line:#e1e7e3;--accent:#00b31a;--card:#fff}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Ubuntu",system-ui,sans-serif;color:var(--ink);background:radial-gradient(1000px 480px at 50% -200px,#c9f3d2 0%,rgba(238,242,239,0) 65%),var(--bg);min-height:100vh}
+.wrap{max-width:520px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 20px) 16px 40px;display:flex;flex-direction:column;gap:16px}
+.top{display:flex;align-items:center;gap:12px}
+.top img{width:54px;height:54px;border-radius:14px;background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.08)}
+.brand{font-family:"Rajdhani",sans-serif;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--accent);font-size:13px}
+h1{font-family:"Rajdhani",sans-serif;font-size:26px;margin:0;line-height:1.1}
+.hero{background:linear-gradient(135deg,#0c1410 0%,#123a1d 100%);color:#eef4ef;border-radius:22px;padding:22px 20px;box-shadow:0 16px 36px rgba(12,40,20,.25)}
+.hero small{color:#9fd9ad;font-size:14px}
+.hero .st{font-family:"Rajdhani",sans-serif;font-size:34px;font-weight:700;margin:6px 0 4px;line-height:1.05}
+.hero .sc{color:#cfe3d5;font-size:15px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 1px 2px rgba(12,20,16,.05),0 8px 24px rgba(12,20,16,.07)}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:0}
+.steps li{display:grid;grid-template-columns:28px 1fr;gap:12px;position:relative;padding-bottom:18px}
+.steps li:last-child{padding-bottom:0}
+.steps li::before{content:"";position:absolute;left:13px;top:26px;bottom:0;width:2px;background:var(--line)}
+.steps li:last-child::before{display:none}
+.dot{width:28px;height:28px;border-radius:50%;border:2px solid var(--line);background:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;z-index:1}
+.done .dot{background:var(--accent);border-color:var(--accent);color:#fff}
+.done::before{background:var(--accent)!important}
+.now .dot{background:#fff;border-color:var(--accent);box-shadow:0 0 0 5px rgba(0,179,26,.15)}
+.now .dot::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--accent);animation:p 1.4s infinite}
+@keyframes p{50%{opacity:.35}}
+.steps b{display:block;font-size:16px}.steps span{color:var(--muted);font-size:13.5px}
+.li-todo b{color:var(--muted);font-weight:500}
+.work{white-space:pre-wrap;font-size:15px}
+.lbl{font-size:13px;color:var(--muted);margin:0 0 6px}
+.shop{display:flex;flex-direction:column;gap:6px;font-size:15px}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.btn{flex:1;text-align:center;text-decoration:none;font-weight:700;border-radius:999px;padding:12px 14px;border:1.5px solid var(--line);color:var(--ink);background:#fff}
+.btn.wa{background:var(--accent);border-color:var(--accent);color:#fff}
+.msg{text-align:center;color:var(--muted);padding:30px 10px}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#9fd9ad}.live::before{content:"";width:7px;height:7px;border-radius:50%;background:#3df05a;animation:p 1.4s infinite}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><img src="logo.png" alt="Bike Trott Store"><div><div class="brand">Bike Trott Store</div><h1>Suivi de réparation</h1></div></div>
+  <div id="out"><p class="msg">Chargement…</p></div>
+  <div class="card shop">
+    <p class="lbl">L'atelier</p>
+    <b>Bike Trott Store</b>
+    <span>Chaussée d'Alsemberg 144, 1060 Saint-Gilles</span>
+    <span>Mardi – samedi, 12h00 – 20h00</span>
+    <div class="btns">
+      <a class="btn wa" href="https://wa.me/32487917696" target="_blank" rel="noopener">WhatsApp</a>
+      <a class="btn" href="tel:+3228527178">Appeler</a>
+      <a class="btn" href="https://maps.google.com/?q=Bike+Trott+Store+Chauss%C3%A9e+d%27Alsemberg+144+1060+Saint-Gilles" target="_blank" rel="noopener">Itinéraire</a>
+    </div>
+  </div>
+</div>
+<script>
+const KEY="AIzaSyDOieMul7rE31bjbZTeG4WyvCBFW3-wGNw", PROJ="biketrottstore2212";
+const id=(new URLSearchParams(location.search).get("id")||"").replace(/[^a-z0-9]/gi,"");
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const when=t=>t?new Date(Number(t)).toLocaleString("fr-BE",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"";
+const BIG={encours:"En réparation 🔧",piece:"En attente d'une pièce 📦",pret:"Prête ! ✅",rappele:"Prête ! ✅",termine:"Récupérée 🛵"};
+const SUB={encours:"Notre mécanicien s'occupe de votre trottinette.",piece:"Nous attendons une pièce, la réparation continue dès qu'elle arrive.",pret:"Vous pouvez venir la chercher au magasin.",rappele:"Vous pouvez venir la chercher au magasin.",termine:"Merci pour votre confiance et bonne route !"};
+function val(f){ if(!f) return null; const k=Object.keys(f)[0]; const v=f[k]; return k==="nullValue"?null:v; }
+async function load(){
+  if(!id){ document.getElementById("out").innerHTML='<p class="msg">Lien incomplet. Demandez un nouveau lien au magasin.</p>'; return; }
+  try{
+    const r=await fetch(`https://firestore.googleapis.com/v1/projects/${PROJ}/databases/(default)/documents/suivi/${id}?key=${KEY}`,{cache:"no-store"});
+    if(r.status===404||r.status===403){ document.getElementById("out").innerHTML='<p class="msg">Ce suivi n\'existe plus ou le lien n\'est pas valable.<br>Contactez-nous sur WhatsApp.</p>'; return; }
+    const j=await r.json(), F=j.fields||{}, g=k=>val(F[k]);
+    const st=g("status")||"encours";
+    const order={encours:1,piece:1,pret:2,rappele:2,termine:3};
+    const lvl=order[st]||1;
+    const steps=[
+      {t:"Trottinette déposée",d:when(g("createdAt")),l:0},
+      {t:st==="piece"?"Réparation (attente de pièce)":"Réparation en cours",d:"",l:1},
+      {t:"Prête à récupérer",d:when(g("readyAt")),l:2},
+      {t:"Récupérée",d:when(g("doneAt")),l:3},
+    ];
+    document.getElementById("out").innerHTML=`
+      <div class="hero"><small>Bonjour ${esc(g("prenom"))} 👋</small><div class="st">${esc(BIG[st]||"En réparation")}</div><div class="sc">${esc(g("scooter")||"Votre trottinette")} · ${esc(SUB[st]||"")}</div><div style="margin-top:10px"><span class="live">Mis à jour en direct</span></div></div>
+      <div class="card"><ol class="steps">${steps.map(s=>{const c=s.l<lvl||(s.l===3&&lvl===3)||(s.l===0)?"done":s.l===lvl?"now":"li-todo";return `<li class="${c}"><span class="dot">${c==="done"?"✓":""}</span><div><b>${esc(s.t)}</b><span>${esc(c==="done"||c==="now"?s.d:"")}</span></div></li>`}).join("")}</ol></div>
+      ${g("work")?`<div class="card"><p class="lbl">Travaux prévus</p><div class="work">${esc(g("work"))}</div></div>`:""}`;
+  }catch(e){ document.getElementById("out").innerHTML='<p class="msg">Pas de connexion. Réessayez dans un instant.</p>'; }
+}
+load(); setInterval(load,30000); document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()});
+</script>
+</body>
+</html>
