@@ -341,6 +341,9 @@ html.light button.danger{color:var(--warn)!important}
 .qg button.hit{background:var(--accent)!important;color:#fff!important;border-color:var(--accent)!important;transform:scale(.96)}
 .qmore{display:flex;flex-direction:column;gap:10px}.qmore>summary{cursor:pointer;font-weight:700;color:var(--accent-text);list-style:none;font-size:14px}.qmore[open]>summary{margin-bottom:6px}
 .qg .qundo{color:var(--muted);font-weight:500}
+.probox{border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:10px;background:var(--surface)}
+.probox>summary{cursor:pointer;font-weight:700;list-style:none}.probox[open]>summary{margin-bottom:8px}
+.tvarow{display:flex;gap:8px}.tvarow input{flex:1;text-transform:uppercase}
 #themeBtn{width:40px;height:40px;padding:0;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-size:18px;flex:none}
 @media print{body{background:#fff;color:#000}.card{animation:none}}
 </style>
@@ -442,6 +445,12 @@ document.addEventListener('DOMContentLoaded',function(){set(h.classList.contains
             <input id="f-scooter" type="text" placeholder="ex. Dualtron Thunder 3">
           </label>
         </div>
+        <details class="probox" id="proBox"><summary>🏢 Client professionnel (n° de TVA)</summary>
+          <div class="tvarow"><input id="f-tva" type="text" placeholder="ex. BE0578896394" autocapitalize="characters" autocomplete="off"><button type="button" id="tvaGo">Chercher</button></div>
+          <p class="hint" id="tvaMsg">Tape le numéro de TVA : le nom et l'adresse se remplissent tout seuls.</p>
+          <label for="f-company">Société <input id="f-company" type="text" placeholder="Nom de la société"></label>
+          <label for="f-caddr">Adresse de facturation <input id="f-caddr" type="text" placeholder="Rue, n°, code postal, ville"></label>
+        </details>
         <label for="f-price">Prix en euros
           <span class="euro"><input id="f-price" type="text" inputmode="decimal" placeholder="85"><span aria-hidden="true">€</span></span>
         </label>
@@ -651,6 +660,7 @@ async function empreinte(texte){
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-functions.js";
 import { getMessaging, getToken, isSupported as msgSupported } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js";
 import { getFirestore, collection, addDoc, updateDoc, deleteDoc, setDoc, doc, onSnapshot, getDocs, query, where, increment } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
@@ -716,6 +726,7 @@ function ficheNo(f){
 }
 function bonText(f){
   return "Bonjour"+(f.name?" "+f.name:"")+", voici le récapitulatif de votre dépôt chez "+SHOP.name+" (bon n° "+ficheNo(f)+").\n"
+    +(f.company?"Société : "+f.company+(f.tva?" (TVA "+f.tva+")":"")+"\n":"")
     +(f.scooter?"Trottinette : "+f.scooter+"\n":"")
     +"Travaux : "+(f.work||"")+"\n"
     +(num(f.price)!=null?"Prix prévu : "+eur(f.price)+"\n":"")
@@ -744,7 +755,7 @@ table{width:100%;border-collapse:collapse;margin:8px 0 16px}th{text-align:left;w
 <div class="h"><div class="lg"><img src="${new URL("logo.png",location.href).href}" alt="Logo ${esc(SHOP.name)}" width="64" height="64"><div><b>${esc(SHOP.name)}</b><br><small>${esc(SHOP.addr)}</small></div></div>
 <div style="text-align:right;font-size:13px;color:#3f4b43">${esc(SHOP.phone)}<br>${esc(SHOP.mail)}<br>${esc(SHOP.hours)}</div></div>
 <h1>Bon de dépôt</h1><p class="no">N° ${esc(ficheNo(f))} · déposée le ${esc(when(f.createdAt))}</p>
-<table>${line("Client",f.name)}${line("Téléphone",f.phone)}${line("E-mail",f.mail)}${line("Trottinette",f.scooter)}${line("Travaux demandés",f.work)}${f.warranty?line("Garantie","Réparation sous garantie"+(wd?" · achat le "+wd:"")+(f.wInvoice?" · facture "+f.wInvoice:"")+(f.wSerial?" · n° de série "+f.wSerial:""))+line("Problème constaté",f.wProblem):""}${line("Prix prévu",f.warranty&&num(f.price)==null?"Pris en charge par la garantie":(num(f.price)!=null?eur(f.price):""))}${line("Statut",LABEL[f.status])}</table>
+<table>${line("Client",f.name)}${f.company?line("Société",f.company+(f.tva?" · TVA "+f.tva:"")+(f.companyAddr?" · "+f.companyAddr:"")):""}${line("Téléphone",f.phone)}${line("E-mail",f.mail)}${line("Trottinette",f.scooter)}${line("Travaux demandés",f.work)}${f.warranty?line("Garantie","Réparation sous garantie"+(wd?" · achat le "+wd:"")+(f.wInvoice?" · facture "+f.wInvoice:"")+(f.wSerial?" · n° de série "+f.wSerial:""))+line("Problème constaté",f.wProblem):""}${line("Prix prévu",f.warranty&&num(f.price)==null?"Pris en charge par la garantie":(num(f.price)!=null?eur(f.price):""))}${line("Statut",LABEL[f.status])}</table>
 ${pics.length?`<b>État de la trottinette au dépôt</b><div class="ph">${pics.map(p=>`<img src="${p.data}" alt="">`).join("")}</div>`:""}
 <p class="note">Diagnostic dès 49 €, déductible si la réparation est faite chez nous. Nous vous prévenons par téléphone, WhatsApp ou e-mail dès que votre trottinette est prête.</p>
 <div class="sig"><div>${sig?`<img src="${sig.data}" alt="Signature du client" style="display:block;max-width:260px;max-height:110px;margin-bottom:4px">`:""}Signature du client${f.signedAt?" — signé le "+esc(when(f.signedAt)):""}</div><div>Pour ${esc(SHOP.name)}</div></div>
@@ -890,6 +901,7 @@ function cardHtml(f, withActions){
     a+=`<button data-act="sign" data-id="${f.id}">${f.signedAt?"Refaire signer":"✍️ Faire signer le client"}</button>`;
     if(f.suiviId){ const sm="Bonjour "+(String(f.name||"").split(" ")[0])+", suivez la réparation de votre "+(f.scooter||"trottinette")+" en direct ici : "+suiviUrl(f)+" — "+SHOP.name; if(wa) a+=`<a class="btn" target="_blank" rel="noopener" href="https://wa.me/${wa}?text=${encodeURIComponent(sm)}">📲 Envoyer le suivi (WhatsApp)</a>`; a+=`<a class="btn" target="_blank" rel="noopener" href="${suiviUrl(f)}">👁 Voir la page de suivi</a>`; }
     else a+=`<button data-act="suivi" data-id="${f.id}">📲 Créer le lien de suivi client</button>`;
+    a+=`<button data-act="acc" data-id="${f.id}">📋 Copier pour Accountable</button>`;
     a+=`<button data-act="bon" data-id="${f.id}">Bon de dépôt</button>`;
     if(wa) a+=`<a class="btn" target="_blank" rel="noopener" href="https://wa.me/${wa}?text=${encodeURIComponent(bonText(f))}">Envoyer le bon (WhatsApp)</a>`;
     else if(f.mail) a+=`<a class="btn" href="mailto:${encodeURIComponent(f.mail)}?subject=${encodeURIComponent("Votre bon de dépôt "+ficheNo(f))}&body=${encodeURIComponent(bonText(f))}">Envoyer le bon (e-mail)</a>`;
@@ -906,7 +918,7 @@ function cardHtml(f, withActions){
     <p class="work">${esc(f.work)}</p>
     ${f.warranty?`<div class="meta">Garantie : ${esc(WSTATUS[f.wStatus||"a_declarer"])}${f.wSupplier?" · "+esc(f.wSupplier):""}${f.wDate?" · achat le "+esc(new Date(f.wDate+"T12:00:00").toLocaleDateString("fr-BE")):""}${f.wInvoice?" · facture "+esc(f.wInvoice):""}</div>`:""}
     ${fichePieces(f.id).length?`<div class="meta">Pièces : ${fichePieces(f.id).map(p=>esc(p.name)+(p.qty>1?" ×"+p.qty:"")+" ("+esc(PSTATUS[p.status]).toLowerCase()+")").join(" · ")}</div>`:""}
-    <div class="meta">Déposée ${esc(when(f.createdAt))}${f.readyAt?" · terminée "+esc(when(f.readyAt)):""}${f.calledAt?" · prévenu "+esc(when(f.calledAt)):""}${f.status==="termine"&&f.doneAt?" · récupérée "+esc(when(f.doneAt)):""}${paidTotal(f)>0&&f.paidAt?" · encaissé "+esc(when(f.paidAt)):""}${f.signedAt?" · signé le "+esc(when(f.signedAt)):""}${f.createdBy?" · fiche de "+esc(f.createdBy):""}</div>
+    ${f.company?`<div class="meta">🏢 <b>${esc(f.company)}</b>${f.tva?" · TVA "+esc(f.tva):""}</div>`:""}<div class="meta">Déposée ${esc(when(f.createdAt))}${f.readyAt?" · terminée "+esc(when(f.readyAt)):""}${f.calledAt?" · prévenu "+esc(when(f.calledAt)):""}${f.status==="termine"&&f.doneAt?" · récupérée "+esc(when(f.doneAt)):""}${paidTotal(f)>0&&f.paidAt?" · encaissé "+esc(when(f.paidAt)):""}${f.signedAt?" · signé le "+esc(when(f.signedAt)):""}${f.createdBy?" · fiche de "+esc(f.createdBy):""}</div>
     ${paidTotal(f)>0?`<div class="meta"><span class="amount">Payé : cash ${esc(eur(f.paidCash||0))} · carte ${esc(eur(f.paidCard||0))}</span>${num(f.price)!=null&&paidTotal(f)<num(f.price)?" · reste "+esc(eur(num(f.price)-paidTotal(f))):""}</div>`:""}
     ${withActions&&photoOpen===f.id?`<div class="pay actions">
       ${photoCache[f.id]?(realPhotos(photoCache[f.id]).length?`<div class="thumbs">${realPhotos(photoCache[f.id]).map((p,i)=>`<a href="${p.data}" target="_blank" rel="noopener"><img src="${p.data}" alt="Photo ${i+1} de la trottinette"></a>`).join("")}</div>`:`<p class="msg">Pas encore de photo.</p>`):`<p class="msg">Chargement des photos…</p>`}
@@ -1039,13 +1051,13 @@ function fail(e){
   $("status").textContent = "L'enregistrement n'a pas marché. Vérifiez la connexion et réessayez.";
 }
 function resetForm(){
-  editing=null; $("form").reset(); pending=[]; renderPending(); $("f-wbox").hidden=true; $("formTitle").textContent="Nouvelle fiche"; if($("formBox")&&!pending.length) $("formBox").open=false;
+  editing=null; $("form").reset(); $("proBox").open=false; pending=[]; renderPending(); $("f-wbox").hidden=true; $("formTitle").textContent="Nouvelle fiche"; if($("formBox")&&!pending.length) $("formBox").open=false;
   $("save").textContent="Enregistrer la fiche"; $("cancel").hidden=true; $("status").textContent="";
 }
 
 $("form").addEventListener("submit", async ev=>{
   ev.preventDefault();
-  const d={name:$("f-name").value.trim(),phone:$("f-phone").value.trim(),mail:$("f-mail").value.trim(),scooter:$("f-scooter").value.trim(),work:$("f-work").value.trim()};
+  const d={name:$("f-name").value.trim(),phone:$("f-phone").value.trim(),mail:$("f-mail").value.trim(),scooter:$("f-scooter").value.trim(),work:$("f-work").value.trim(),tva:normTva($("f-tva").value),company:$("f-company").value.trim(),companyAddr:$("f-caddr").value.trim()};
   const rawPrice=$("f-price").value.trim();
   if(!d.name&&!d.phone){$("status").textContent="Indiquez au moins le nom ou le téléphone du client.";return}
   if(!d.work){$("status").textContent="Notez les travaux à faire.";return}
@@ -1181,7 +1193,7 @@ $("list").addEventListener("click", async ev=>{
   }
   if(act==="sign"){ openSig(f); return; }
   if(act==="edit"){
-    editing=id; $("f-name").value=f.name||""; $("f-phone").value=f.phone||""; $("f-mail").value=f.mail||""; $("f-scooter").value=f.scooter||"";
+    editing=id; $("f-name").value=f.name||""; $("f-phone").value=f.phone||""; $("f-mail").value=f.mail||""; $("f-scooter").value=f.scooter||""; $("f-tva").value=f.tva||""; $("f-company").value=f.company||""; $("f-caddr").value=f.companyAddr||""; $("proBox").open=!!(f.tva||f.company); $("tvaMsg").textContent="Tape le numéro de TVA : le nom et l'adresse se remplissent tout seuls.";
     $("f-price").value=num(f.price)!=null?String(num(f.price)).replace(".",","):""; $("f-work").value=f.work||"";
     $("f-war").checked=!!f.warranty; $("f-wbox").hidden=!f.warranty;
     $("f-wdate").value=f.wDate||""; $("f-winv").value=f.wInvoice||""; $("f-wser").value=f.wSerial||""; $("f-wsup").value=f.wSupplier||""; $("f-wprob").value=f.wProblem||"";
@@ -1531,6 +1543,43 @@ $("sig-ok").onclick=async ()=>{
 // ---------- Installation sur le téléphone ----------
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
 
+
+// ---------- TVA + Accountable ----------
+const normTva=v=>String(v||"").toUpperCase().replace(/[^A-Z0-9]/g,"").replace(/^(\d{9,10})$/,"BE$1").replace(/^BE(\d{9})$/,"BE0$1");
+let tvaFn=null;
+document.addEventListener("click",async ev=>{
+  if(ev.target.id!=="tvaGo") return;
+  const v=normTva($("f-tva").value), m=$("tvaMsg"), b=ev.target;
+  if(!/^[A-Z]{2}[0-9A-Z]{6,13}$/.test(v)){ m.textContent="Numéro pas complet. Exemple : BE0578896394"; return; }
+  $("f-tva").value=v; b.disabled=true; m.textContent="Recherche dans le registre européen…";
+  try{
+    if(!tvaFn) tvaFn=httpsCallable(getFunctions(pushApp,"europe-west1"),"tva");
+    const r=(await tvaFn({tva:v})).data;
+    if(!r.valid){ m.textContent="❌ Ce numéro de TVA n'est pas valide (ou pas actif)."; }
+    else{ if(r.name) $("f-company").value=r.name; if(r.address) $("f-caddr").value=r.address; m.textContent="✅ Numéro valide"+(r.name?" : "+r.name:"")+(r.name?"":" (le registre ne donne pas le nom, remplis-le toi-même)"); }
+  }catch(e){ console.error(e); m.textContent="Le registre ne répond pas pour le moment. Remplis à la main ou réessaie."; }
+  b.disabled=false;
+});
+document.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.closest('[data-act="acc"]'); if(!b) return; ev.stopPropagation(); const f=fiches.find(x=>x.id===b.dataset.id); if(f) copyAcc(f); },true);
+function copyAcc(f){
+  const ttc=num(f.price), ht=ttc!=null?Math.round(ttc/1.21*100)/100:null, tv=ttc!=null?Math.round((ttc-ht)*100)/100:null;
+  const t=[
+    f.company?"Client : "+f.company:"Client : "+(f.name||""),
+    f.tva?"N° TVA : "+f.tva:"",
+    f.companyAddr?"Adresse : "+f.companyAddr:"",
+    f.company&&f.name?"Contact : "+f.name:"",
+    f.mail?"E-mail : "+f.mail:"",
+    "",
+    "Description : Réparation "+(f.scooter||"trottinette")+" – bon n° "+ficheNo(f),
+    ...(f.work?String(f.work).split("\n").map(x=>x.replace(/^•\s*/,"- ")):[]),
+    "",
+    ttc!=null?"Montant HTVA : "+eur(ht):"",
+    ttc!=null?"TVA 21 % : "+eur(tv):"",
+    ttc!=null?"Total TVAC : "+eur(ttc):"Montant : à compléter",
+    paidTotal(f)>0?"Payé : cash "+eur(f.paidCash||0)+" · carte "+eur(f.paidCard||0):""
+  ].filter((x,i,a)=>x!==""||(a[i-1]!==""&&i>0)).join("\n").trim();
+  navigator.clipboard.writeText(t).then(()=>toast("📋 Copié ! Colle-le dans Accountable")).catch(()=>prompt("Copie ce texte :",t));
+}
 
 // ---------- Activité en direct ----------
 let actDay=0, actUnsubs=[], actA=[], actC=[];
