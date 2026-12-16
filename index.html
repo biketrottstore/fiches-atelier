@@ -97,7 +97,8 @@ select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 @media (prefers-color-scheme:dark){.pill.gar{background:#3a2c0e;color:#ffc766}.pill.urg{background:#3d1614;color:#ff8a80}}
 .nav{grid-template-columns:repeat(5,1fr)!important}
 @media (max-width:620px){.nav{grid-template-columns:repeat(2,1fr)!important}}
-.occ-type{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.occ-type{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+@media (max-width:520px){.occ-type{grid-template-columns:1fr}}
 .occ-type button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--ink)}
 .pill.depot{background:#e3ecff;color:#1d4ed8} .pill.reprise{background:#efe3ff;color:#6b21a8} .pill.vendu{background:var(--accent-soft);color:var(--accent-text)} .pill.rendu{background:var(--done-soft);color:var(--done)}
 @media (prefers-color-scheme:dark){.pill.depot{background:#14244a;color:#9ab8ff}.pill.reprise{background:#2c1846;color:#d4b0ff}}
@@ -344,6 +345,9 @@ html.light button.danger{color:var(--warn)!important}
 .probox{border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:10px;background:var(--surface)}
 .probox>summary{cursor:pointer;font-weight:700;list-style:none}.probox[open]>summary{margin-bottom:8px}
 .tvarow{display:flex;gap:8px}.tvarow input{flex:1;text-transform:uppercase}
+.chan{display:flex;flex-wrap:wrap;gap:6px;align-items:center;width:100%;padding:8px;border-radius:14px;background:var(--bg)}
+.chan>span{width:100%;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.pill.stock{background:#fff3dc;color:#a35f00}
 #themeBtn{width:40px;height:40px;padding:0;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-size:18px;flex:none}
 @media print{body{background:#fff;color:#000}.card{animation:none}}
 </style>
@@ -539,6 +543,7 @@ document.addEventListener('DOMContentLoaded',function(){set(h.classList.contains
         <div class="occ-type" id="o-type">
           <button type="button" data-t="depot" aria-pressed="true">Dépôt-vente<br><small>le client nous la confie, on la vend pour lui</small></button>
           <button type="button" data-t="reprise" aria-pressed="false">Reprise<br><small>on rachète la trottinette au client</small></button>
+          <button type="button" data-t="stock" aria-pressed="false">Vente directe<br><small>c'est à nous, on la vend direct</small></button>
         </div>
         <div class="row">
           <label for="o-model">Trottinette<input id="o-model" type="text" placeholder="ex. Dualtron Mini, 2023"></label>
@@ -550,7 +555,7 @@ document.addEventListener('DOMContentLoaded',function(){set(h.classList.contains
           <label for="o-km">Kilomètres<input id="o-km" type="text" inputmode="numeric" placeholder="ex. 1 200"></label>
           <label for="o-ser">N° de série<input id="o-ser" type="text" placeholder="sous le deck ou sur le cadre"></label>
         </div>
-        <div class="row">
+        <div class="row" id="o-seller">
           <label for="o-name">Vendeur (client)<input id="o-name" type="text" placeholder="Nom et prénom"></label>
           <label for="o-phone">Téléphone<input id="o-phone" type="tel" placeholder="04…"></label>
         </div>
@@ -1293,10 +1298,11 @@ function occRow(o){
     if(oSellFor===o.id){
       a+=`<span class="euro" style="max-width:160px"><input id="o-sold-${o.id}" type="text" inputmode="decimal" value="${esc(num(o.price)!=null?String(num(o.price)).replace(".",","):"")}" aria-label="Prix de vente final"><span aria-hidden="true">€</span></span><button class="ready" data-oact="sold" data-id="${o.id}">Confirmer la vente</button><button data-oact="nosell" data-id="${o.id}">Annuler</button>`;
     } else a+=`<button class="ready" data-oact="sell" data-id="${o.id}">Vendue</button>`;
-    a+= o.published
-      ? `<button data-oact="unpub" data-id="${o.id}">Retirer du site</button>`
-      : `<button class="primary" data-oact="pub" data-id="${o.id}">🌐 Publier sur le site</button>`;
-    a+=`<button data-oact="ad" data-id="${o.id}">Copier l'annonce</button><button data-oact="insta" data-id="${o.id}">Texte Instagram</button><button data-oact="edit" data-id="${o.id}">Modifier</button>`;
+    a+=`<div class="chan"><span>Publier sur :</span>`+(o.published
+      ? `<button data-oact="unpub" data-id="${o.id}">🌐 Site ✓ (retirer)</button>`
+      : `<button class="primary" data-oact="pub" data-id="${o.id}">🌐 Site</button>`)
+      +`<button data-ch="insta" data-id="${o.id}">📸 Instagram</button><button data-ch="fb" data-id="${o.id}">🛒 Marketplace</button></div>`;
+    a+=`<button data-oact="edit" data-id="${o.id}">Modifier</button>`;
     if(o.type==="depot") a+=`<button data-oact="rendu" data-id="${o.id}">Rendue au client</button>`;
   } else a+=`<button data-oact="avendre" data-id="${o.id}">Remettre en vente</button>`;
   if(o.type==="depot"&&o.status==="vendu"&&o.phone) a+=`<a class="btn" href="https://wa.me/${waNumber(o.phone)}?text=${encodeURIComponent("Bonjour "+(o.name||"")+", bonne nouvelle : votre trottinette "+(o.model||"")+" est vendue ! Vous pouvez passer au magasin pour récupérer "+eur(o.cost)+". "+SHOP.name+", "+SHOP.hours+".")}" target="_blank" rel="noopener">Prévenir le client (WhatsApp)</a>`;
@@ -1306,12 +1312,12 @@ function occRow(o){
   const money=[];
   if(num(o.price)!=null) money.push("Prix boutique "+eur(o.price));
   if(o.status==="vendu"&&num(o.soldPrice)!=null) money.push("vendue "+eur(o.soldPrice));
-  if(num(o.cost)!=null) money.push((o.type==="depot"?"à reverser au client ":"rachetée ")+eur(o.cost));
+  if(num(o.cost)!=null) money.push((o.type==="depot"?"à reverser au client ":o.type==="stock"?"achetée ":"rachetée ")+eur(o.cost));
   if(seeTotals&&m!=null) money.push("marge "+eur(m));
   return `<div class="piece-row">
-    <div class="t"><span>${esc(o.model||"Trottinette")}</span><span class="pills"><span class="pill ${o.type}">${o.type==="depot"?"Dépôt-vente":"Reprise"}</span><span class="pill ${o.status==="avendre"?"encours":o.status}">${OSTATUS[o.status]}</span>${o.published&&o.status==="avendre"?`<span class="pill sig">Sur le site</span>`:""}</span></div>
+    <div class="t"><span>${esc(o.model||"Trottinette")}</span><span class="pills"><span class="pill ${o.type}">${o.type==="depot"?"Dépôt-vente":o.type==="stock"?"Vente directe":"Reprise"}</span><span class="pill ${o.status==="avendre"?"encours":o.status}">${OSTATUS[o.status]}</span>${o.published&&o.status==="avendre"?`<span class="pill sig">Sur le site</span>`:""}</span></div>
     <div class="meta">${esc([o.state,o.km?o.km+" km":"",o.serial?"N° "+o.serial:""].filter(Boolean).join(" · "))}</div>
-    <div class="meta">${esc(o.type==="depot"?"Client":"Racheté à")} : ${esc(o.name||"—")}${o.phone?" · "+esc(o.phone):""}</div>
+    ${o.type==="stock"?"":`<div class="meta">${esc(o.type==="depot"?"Client":"Racheté à")} : ${esc(o.name||"—")}${o.phone?" · "+esc(o.phone):""}</div>`}
     ${money.length?`<div class="meta"><b>${esc(money.join(" · "))}</b></div>`:""}
     ${o.acc?`<div class="meta">Avec : ${esc(o.acc)}</div>`:""}
     ${o.note?`<div class="meta">${esc(o.note)}</div>`:""}
@@ -1354,8 +1360,9 @@ function renderOcc(){
 }
 function setOType(t){
   oType=t; $("o-type").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.t===t));
-  $("o-cost-l").textContent=t==="depot"?"Prix demandé par le client":"Prix de rachat payé au client";
-  $("o-hint").textContent=t==="depot"?"Dépôt-vente : quand elle est vendue, le client reçoit le prix demandé, et la différence reste au magasin.":"Reprise : le magasin rachète la trottinette. La marge, c'est le prix de vente moins le prix de rachat.";
+  $("o-cost-l").textContent=t==="depot"?"Prix demandé par le client":t==="stock"?"Prix d'achat (pour calculer la marge, facultatif)":"Prix de rachat payé au client";
+  $("o-seller").hidden=t==="stock";
+  $("o-hint").textContent=t==="depot"?"Dépôt-vente : quand elle est vendue, le client reçoit le prix demandé, et la différence reste au magasin.":t==="stock"?"Vente directe : la trottinette appartient au magasin. Mets juste le prix de vente, et le prix d'achat si tu veux voir la marge.":"Reprise : le magasin rachète la trottinette. La marge, c'est le prix de vente moins le prix de rachat.";
 }
 function resetOcc(){ oPending=[]; renderOPending(); $("o-form").reset(); oEditing=null; setOType("depot"); $("o-title").textContent="Nouvelle occasion"; $("o-save").textContent="Enregistrer l'occasion"; $("o-cancel").hidden=true; $("o-status").textContent=""; }
 $("o-photos").addEventListener("change",async ev=>{
@@ -1581,6 +1588,16 @@ function copyAcc(f){
   navigator.clipboard.writeText(t).then(()=>toast("📋 Copié ! Colle-le dans Accountable")).catch(()=>prompt("Copie ce texte :",t));
 }
 
+// ---------- Occasions : Instagram / Marketplace ----------
+document.addEventListener("click",ev=>{
+  const b=ev.target.closest&&ev.target.closest("[data-ch]"); if(!b) return; ev.stopPropagation();
+  const o=occasions.find(x=>x.id===b.dataset.id); if(!o) return;
+  const ig=b.dataset.ch==="insta", txt=ig?oInsta(o):oAd(o);
+  navigator.clipboard.writeText(txt).catch(()=>{});
+  window.open(ig?"https://www.instagram.com/":"https://www.facebook.com/marketplace/create/item","_blank","noopener");
+  toast((ig?"📸 Texte Instagram copié":"🛒 Annonce copiée")+" — ajoute les photos (📷 Photos → Enregistrer), colle le texte et publie");
+},true);
+
 // ---------- Activité en direct ----------
 let actDay=0, actUnsubs=[], actA=[], actC=[];
 const ICON={depot:"🆕",encours:"🔧",piece:"📦",pret:"✅",rappele:"📞",termine:"🛵",suivi:"📲",pay:"💶"};
@@ -1669,7 +1686,7 @@ if(Object.values(firebaseConfig).some(v=>v==="A_REMPLIR")){
     unsub=onSnapshot(col,snap=>{
       const all=snap.docs.map(x=>({...x.data(),id:x.id}));
       pieces=all.filter(o=>o.kind==="piece").map(o=>{ if(!PSTATUS[o.status]) o.status="acommander"; o.qty=Math.max(1,parseInt(o.qty,10)||1); return o; });
-      occasions=all.filter(o=>o.kind==="occasion").map(o=>{ if(!OSTATUS[o.status]) o.status="avendre"; if(o.type!=="reprise") o.type="depot"; return o; });
+      occasions=all.filter(o=>o.kind==="occasion").map(o=>{ if(!OSTATUS[o.status]) o.status="avendre"; if(o.type!=="reprise"&&o.type!=="stock") o.type="depot"; return o; });
       const before=loaded?new Map(fiches.map(f=>[f.id,f.status])):null;
       fiches=all.filter(o=>!o.kind).map(o=>{ if(!LABEL[o.status]) o.status="encours"; return o; })
         .sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
