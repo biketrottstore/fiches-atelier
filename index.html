@@ -1929,7 +1929,7 @@ document.addEventListener("click",async ev=>{
   if(ev.target.id!=="pushGo") return;
   const b=ev.target; b.disabled=true; b.textContent="…";
   try{ await savePushToken(true); $("pushBox").hidden=true; toast("🔔 Notifications activées sur ce téléphone"); }
-  catch(e){ console.error(e); $("pushTxt").textContent="Ça n'a pas marché. Vérifie que tu as bien autorisé les notifications, puis réessaie."; }
+  catch(e){ console.error(e); $("pushTxt").textContent="Ça n'a pas marché. Vérifie que tu as bien autorisé les notifications, puis réessaie. (Détail : "+String((e&&(e.code||e.message))||e).slice(0,120)+")"; }
   b.disabled=false; b.textContent="Activer";
 });
 // ---------- Démarrage ----------
