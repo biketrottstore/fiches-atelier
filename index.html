@@ -1819,7 +1819,7 @@ document.addEventListener("click",ev=>{
 // ---------- Activité en direct ----------
 let actDay=0, actUnsubs=[], actA=[], actC=[];
 const ICON={depot:"🆕",encours:"🔧",piece:"📦",pret:"✅",rappele:"📞",termine:"🛵",suivi:"📲",pay:"💶"};
-const NOMS={"ambd.logistics@gmail.com":"Big Patron","dave.benbaruk@hotmail.fr":"Chef d'atelier","serialgamingtv@gmail.com":"Max","maxbeuel117@gmail.com":"Max"};
+const NOMS={"ambd.logistics@gmail.com":"Big Patron","dave.benbaruk@hotmail.fr":"Chef d'atelier","serialgamingtv@gmail.com":"Max Mécano","maxbeuel117@gmail.com":"Max Mécano"};
 const who=e=>{ if(NOMS[String(e||"").toLowerCase()]) return NOMS[String(e).toLowerCase()]; e=String(e||""); const n=e.split("@")[0].split(/[._-]/)[0]; return n?n.charAt(0).toUpperCase()+n.slice(1):"?"; };
 function actRender(){
   const items=[...actA,...actC].sort((x,y)=>y.at-x.at);
