@@ -1557,7 +1557,7 @@ document.addEventListener("click",async ev=>{
     const r=(await tvaFn({tva:v})).data;
     if(!r.valid){ m.textContent="❌ Ce numéro de TVA n'est pas valide (ou pas actif)."; }
     else{ if(r.name) $("f-company").value=r.name; if(r.address) $("f-caddr").value=r.address; m.textContent="✅ Numéro valide"+(r.name?" : "+r.name:"")+(r.name?"":" (le registre ne donne pas le nom, remplis-le toi-même)"); }
-  }catch(e){ console.error(e); m.textContent="Le registre ne répond pas pour le moment. Remplis à la main ou réessaie."; }
+  }catch(e){ console.error(e); m.textContent="Le registre européen ne répond pas pour le moment (souvent la nuit). Réessaie plus tard ou remplis à la main."; }
   b.disabled=false;
 });
 document.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.closest('[data-act="acc"]'); if(!b) return; ev.stopPropagation(); const f=fiches.find(x=>x.id===b.dataset.id); if(f) copyAcc(f); },true);
