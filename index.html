@@ -387,6 +387,22 @@ button.cl{all:unset;cursor:pointer;color:inherit;font:inherit;text-decoration:un
 .dv-b{display:flex;flex-wrap:wrap;gap:8px}
 #themeBtn{width:40px;height:40px;padding:0;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-size:18px;flex:none}
 @media print{body{background:#fff;color:#000}.card{animation:none}}
+#dem{border:2px solid var(--accent)!important}
+#dem h2{margin:0;font-size:18px;display:flex;align-items:center;gap:8px}
+#dem .dc{border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:6px}
+#dem .dc:first-of-type{border-top:0;padding-top:0}
+#dem .dt{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}
+#dem .dt b{font-size:16px}
+#dem .when{font-weight:700;color:var(--accent-d,#00861a)}
+#dem .st{font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;background:#fff4e0;color:#8a5a00}
+#dem .st.c{background:#e6f4e9;color:#00861a}
+#dem .st.x{background:#fde7e5;color:#b3261e}
+#dem .ln{font-size:14px;display:flex;justify-content:space-between;gap:8px}
+#dem .dph{display:flex;gap:6px;flex-wrap:wrap}
+#dem .dph img{width:64px;height:64px;object-fit:cover;border-radius:10px;cursor:zoom-in}
+#dem .da{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+#dem .da button,#dem .da a.btn{padding:8px 13px;font-size:14px}
+#dem .da .del{color:#b3261e}
 </style>
 <script>
 (function(){var h=document.documentElement,m=document.querySelector('meta[name="theme-color"]');
@@ -453,6 +469,7 @@ document.addEventListener('DOMContentLoaded',function(){set(h.classList.contains
           <div class="kpi"><b id="k-jour">0</b><span>déposées aujourd'hui</span></div>
         </div>
       </section>
+      <section class="panel noprint" id="dem" hidden aria-label="Réservations en ligne"></section>
       <label class="search noprint" for="q"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Rechercher un client, un téléphone, un modèle…" aria-label="Rechercher une fiche"></label>
       <div class="tabs" id="tabs">
         <button type="button" data-f="encours" aria-pressed="true"><b id="n-encours">0</b>En cours</button>
@@ -1821,6 +1838,63 @@ function actSub(){
   if(seeTotals) actUnsubs.push(onSnapshot(query(collection(pushDb,"activite_caisse"),where("at",">=",a),where("at","<",b)),sn=>{actC=sn.docs.map(x=>x.data());actRender()},e=>console.error(e)));
 }
 document.addEventListener("click",ev=>{ if(ev.target.id==="a-prev"){actDay--;actSub()} else if(ev.target.id==="a-next"&&actDay<0){actDay++;actSub()} });
+// ---------- Réservations en ligne (appli client) ----------
+let dems=[], demUnsub=null, demDb=null, demPh={}, demDel=null, demBusy=null;
+const DPB={allume:"Ne s'allume plus",charge:"Ne charge plus",pneu:"Pneu crevé",freins:"Freine mal",coupe:"Coupe en roulant",erreur:"Code erreur",bruit:"Bruit bizarre",chute:"Chute ou accident",entretien:"Entretien",autre:"Je ne sais pas"};
+const DJ=["dim.","lun.","mar.","mer.","jeu.","ven.","sam."];
+function demWhen(d){ if(!d.day) return ""; const [y,m,j]=d.day.split("-").map(Number); const x=new Date(y,m-1,j); const t=new Date(); t.setHours(0,0,0,0); const diff=Math.round((x-t)/86400000);
+  return (diff===0?"Aujourd'hui":diff===1?"Demain":DJ[x.getDay()]+" "+j+"/"+m)+" à "+(d.time||""); }
+function demWa(d){ return String(d.phone||"").replace(/[^\d]/g,""); }
+function renderDem(){
+  const box=$("dem"); if(!box) return;
+  const list=dems.slice().sort((a,b)=>((a.day||"")+(a.time||"")).localeCompare((b.day||"")+(b.time||"")));
+  box.hidden=!list.length; if(!list.length){ box.innerHTML=""; return; }
+  let h=`<h2>📥 Réservations en ligne <span class="st c">${list.length}</span></h2>`;
+  for(const d of list){
+    const st=d.status==="confirmee"?'<span class="st c">Confirmée</span>':d.status==="annulee"?'<span class="st x">Annulée par le client</span>':'<span class="st">Nouvelle</span>';
+    const pb=(d.problems||[]).map(k=>DPB[k]||k).join(", ");
+    h+=`<div class="dc"><div class="dt"><b>${esc(d.name||"Client")}</b>${st}</div>
+      <div class="when">📅 ${esc(demWhen(d))} · ${d.mode==="wait"?"attend sur place":"dépose"}</div>
+      <div>🛴 ${esc([d.brand,d.model].filter(Boolean).join(" ")||"Modèle non précisé")} · ${esc(pb)}</div>
+      ${(d.lines||[]).map(l=>`<div class="ln"><span>${esc(l.label)}</span><b>${l.price>=0?"dès "+eur(l.price):"à voir"}</b></div>`).join("")}
+      ${d.estimate?`<div class="ln"><span>À partir de</span><b>${eur(d.estimate)}</b></div>`:""}
+      ${d.note?`<div class="hint">💬 ${esc(d.note)}</div>`:""}
+      <div class="hint">📞 <a href="tel:${esc(d.phone)}">${esc(d.phone)}</a></div>
+      ${d.photoCount?`<div class="dph" data-dph="${d.id}">${(demPh[d.id]||[]).map(p=>`<img src="${p}" alt="Photo du client">`).join("")||`<button type="button" data-dact="ph" data-id="${d.id}">📷 Voir les ${d.photoCount} photo${d.photoCount>1?"s":""}</button>`}</div>`:""}
+      <div class="da">${d.status==="annulee"?"":`<button type="button" class="primary" data-dact="fiche" data-id="${d.id}" ${demBusy===d.id?"disabled":""}>${demBusy===d.id?"Création…":"📋 Créer la fiche"}</button>`}
+      ${d.status==="nouvelle"&&demWa(d)?`<a class="btn" target="_blank" rel="noopener" data-dact="conf" data-id="${d.id}" href="https://wa.me/${demWa(d)}?text=${encodeURIComponent("Bonjour "+(d.name||"")+", c'est Bike Trott Store 👋 Votre rendez-vous est confirmé : "+demWhen(d).toLowerCase()+", "+SHOP.addr+". À bientôt !")}">✅ Confirmer (WhatsApp)</a>`:""}
+      ${d.status!=="nouvelle"&&demWa(d)?`<a class="btn" target="_blank" rel="noopener" href="https://wa.me/${demWa(d)}">💬 WhatsApp</a>`:""}
+      <button type="button" class="del" data-dact="del" data-id="${d.id}">${demDel===d.id?"Oui, supprimer":"🗑 Supprimer"}</button></div></div>`;
+  }
+  box.innerHTML=h;
+}
+async function demPhotos(id){ const sn=await getDocs(query(collection(demDb,"demande_photos"),where("demandeId","==",id))); return sn.docs.map(x=>({id:x.id,...x.data()})).sort((a,b)=>(a.order||0)-(b.order||0)); }
+document.addEventListener("click",async ev=>{
+  const img=ev.target.closest("#dem .dph img"); if(img){ const l=[...img.parentNode.querySelectorAll("img")].map(x=>x.src); lbOpen(l,l.indexOf(img.src)); return; }
+  const b=ev.target.closest("#dem [data-dact]"); if(!b) return;
+  const id=b.dataset.id, d=dems.find(x=>x.id===id), act=b.dataset.dact; if(!d) return;
+  if(act!=="del") demDel=null;
+  try{
+    if(act==="ph"){ b.disabled=true; demPh[id]=(await demPhotos(id)).map(p=>p.data); renderDem(); }
+    else if(act==="conf"){ await updateDoc(doc(demDb,"demandes",id),{status:"confirmee",confirmedBy:me||"",confirmedAt:Date.now()}); }
+    else if(act==="del"){
+      if(demDel!==id){ demDel=id; renderDem(); return; }
+      demDel=null; const ph=await demPhotos(id); for(const p of ph) await deleteDoc(doc(demDb,"demande_photos",p.id)); await deleteDoc(doc(demDb,"demandes",id)); toast("Réservation supprimée","new");
+    }
+    else if(act==="fiche"){
+      if(demBusy) return; demBusy=id; renderDem();
+      const pb=(d.problems||[]).map(k=>DPB[k]||k).join(", ");
+      const work=[ (d.lines||[]).map(l=>l.label+(l.price>=0?" (dès "+l.price+" €)":"")).join(" + ") || pb, d.lines&&d.lines.length?"Problème signalé : "+pb:"", d.note?"Client : "+d.note:"", "Réservé en ligne : "+demWhen(d).toLowerCase()+(d.mode==="wait"?", attend sur place":"") ].filter(Boolean).join("\n");
+      const suiviId=rid();
+      const ref=await addDoc(col,{name:d.name||"",phone:d.phone||"",mail:"",scooter:[d.brand,d.model].filter(Boolean).join(" "),work,price:d.estimate||null,status:"encours",createdAt:Date.now(),createdBy:me||"",lastBy:me||"",suiviId,photoCount:0,source:"appli",demandeId:id});
+      const ph=await demPhotos(id);
+      if(ph.length) await savePhotos(ref.id,ph.map(p=>p.data));
+      for(const p of ph) await deleteDoc(doc(demDb,"demande_photos",p.id)).catch(()=>{});
+      await updateDoc(doc(demDb,"demandes",id),{status:"traitee",ficheId:ref.id,suiviId,doneBy:me||"",doneAt:Date.now()});
+      demBusy=null; filter="encours"; setTab(); toast("Fiche créée : "+(d.name||"client"),"new");
+    }
+  }catch(e){ console.error(e); demBusy=null; renderDem(); toast("Ça n'a pas marché. Vérifiez la connexion et réessayez.","err"); }
+});
 const rid=()=>{ const c="abcdefghijkmnpqrstuvwxyz23456789"; const r=crypto.getRandomValues(new Uint8Array(16)); return [...r].map(x=>c[x%c.length]).join(""); };
 const suiviUrl=f=>"https://biketrottstore.github.io/fiches-atelier/suivi.html?id="+f.suiviId;
 
@@ -1884,7 +1958,7 @@ if(Object.values(firebaseConfig).some(v=>v==="A_REMPLIR")){
 
   onAuthStateChanged(auth,user=>{
     $("boot").hidden=true;
-    if(unsub){unsub();unsub=null}
+    if(unsub){unsub();unsub=null} if(demUnsub){demUnsub();demUnsub=null} dems=[]; renderDem();
     if(!user){
       me=null; fiches=[]; pieces=[]; occasions=[]; loaded=false; $("app").hidden=true; $("userBox").hidden=true; $("login").hidden=false; return;
     }
@@ -1892,6 +1966,13 @@ if(Object.values(firebaseConfig).some(v=>v==="A_REMPLIR")){
     empreinte(me).then(h=>{ if(me===(user.email||"").toLowerCase()){ seeTotals=allowed.includes(h); render(); } }).catch(()=>{});
     $("login").hidden=true; $("l-pass").value=""; $("app").hidden=false; $("userBox").hidden=false; $("userMail").textContent=who(me);
     note=""; render(); pushState();
+    demDb=db; if(demUnsub){demUnsub();demUnsub=null} let demFirst=true;
+    demUnsub=onSnapshot(query(collection(db,"demandes"),where("status","in",["nouvelle","confirmee","annulee"])),sn=>{
+      const before=new Set(dems.map(x=>x.id)), first=demFirst; demFirst=false;
+      dems=sn.docs.map(x=>({...x.data(),id:x.id}));
+      if(!first) for(const d of dems) if(!before.has(d.id)) toast("📥 Nouvelle réservation : "+(d.name||"client")+" · "+demWhen(d),"new");
+      renderDem();
+    },e=>console.error(e));
     unsub=onSnapshot(col,snap=>{
       const all=snap.docs.map(x=>({...x.data(),id:x.id}));
       pieces=all.filter(o=>o.kind==="piece").map(o=>{ if(!PSTATUS[o.status]) o.status="acommander"; o.qty=Math.max(1,parseInt(o.qty,10)||1); return o; });
