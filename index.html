@@ -1864,7 +1864,8 @@ function renderDem(){
       <div class="da">${d.status==="annulee"?"":`<button type="button" class="primary" data-dact="fiche" data-id="${d.id}" ${demBusy===d.id?"disabled":""}>${demBusy===d.id?"Création…":"📋 Créer la fiche"}</button>`}
       ${d.status==="nouvelle"&&demWa(d)?`<a class="btn" target="_blank" rel="noopener" data-dact="conf" data-id="${d.id}" href="https://wa.me/${demWa(d)}?text=${encodeURIComponent("Bonjour "+(d.name||"")+", c'est Bike Trott Store 👋 Votre rendez-vous est confirmé : "+demWhen(d).toLowerCase()+", "+SHOP.addr+". À bientôt !")}">✅ Confirmer (WhatsApp)</a>`:""}
       ${d.status!=="nouvelle"&&demWa(d)?`<a class="btn" target="_blank" rel="noopener" href="https://wa.me/${demWa(d)}">💬 WhatsApp</a>`:""}
-      <button type="button" class="del" data-dact="del" data-id="${d.id}">${demDel===d.id?"Oui, supprimer":"🗑 Supprimer"}</button></div></div>`;
+      <button type="button" class="del" data-dact="del" data-id="${d.id}">${demDel===d.id?"Oui, supprimer":"🗑 Supprimer"}</button>
+      ${d.uid?`<button type="button" class="del" data-dact="block" data-id="${d.id}">${demDel==="b"+d.id?"Oui, bloquer ce client":"🚫 Bloquer"}</button>`:""}</div></div>`;
   }
   box.innerHTML=h;
 }
@@ -1873,10 +1874,15 @@ document.addEventListener("click",async ev=>{
   const img=ev.target.closest("#dem .dph img"); if(img){ const l=[...img.parentNode.querySelectorAll("img")].map(x=>x.src); lbOpen(l,l.indexOf(img.src)); return; }
   const b=ev.target.closest("#dem [data-dact]"); if(!b) return;
   const id=b.dataset.id, d=dems.find(x=>x.id===id), act=b.dataset.dact; if(!d) return;
-  if(act!=="del") demDel=null;
+  if(act!=="del"&&act!=="block") demDel=null;
   try{
     if(act==="ph"){ b.disabled=true; demPh[id]=(await demPhotos(id)).map(p=>p.data); renderDem(); }
     else if(act==="conf"){ await updateDoc(doc(demDb,"demandes",id),{status:"confirmee",confirmedBy:me||"",confirmedAt:Date.now()}); }
+    else if(act==="block"){
+      if(demDel!=="b"+id){ demDel="b"+id; renderDem(); return; }
+      demDel=null; await updateDoc(doc(demDb,"clients",d.uid),{blocked:true,blockedBy:me||"",blockedAt:Date.now()});
+      const ph=await demPhotos(id); for(const p of ph) await deleteDoc(doc(demDb,"demande_photos",p.id)); await deleteDoc(doc(demDb,"demandes",id)); toast("Client bloqué : il ne peut plus réserver","new");
+    }
     else if(act==="del"){
       if(demDel!==id){ demDel=id; renderDem(); return; }
       demDel=null; const ph=await demPhotos(id); for(const p of ph) await deleteDoc(doc(demDb,"demande_photos",p.id)); await deleteDoc(doc(demDb,"demandes",id)); toast("Réservation supprimée","new");
