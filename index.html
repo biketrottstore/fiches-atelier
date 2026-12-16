@@ -192,7 +192,8 @@ button.ready{background:#0b0d0c;border-color:#0b0d0c;color:#fff}
 /* ===== v5b : tableau du jour, recherche, cartes ===== */
 .hello{background:linear-gradient(135deg,#0b0d0c 0%,#17321d 100%);color:#fff;border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:12px;box-shadow:0 8px 24px rgba(0,60,15,.18)}
 .hello-d{margin:0;font-family:var(--title);font-size:18px;letter-spacing:.02em;text-transform:capitalize;color:#bfe9c7}
-.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+@media (max-width:520px){.kpis{grid-template-columns:repeat(2,1fr)}}
 .kpi{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:10px;display:flex;flex-direction:column;align-items:flex-start;gap:0;color:#fff;text-align:left}
 button.kpi{cursor:pointer}
 .kpi b{font-family:var(--title);font-size:30px;line-height:1}
@@ -377,6 +378,9 @@ button.cl{all:unset;cursor:pointer;color:inherit;font:inherit;text-decoration:un
 .cs-f{border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:6px}
 .cs-t{display:flex;justify-content:space-between;gap:8px;align-items:center}.cs-w{white-space:pre-wrap;font-size:14px}
 .cs-f button{align-self:flex-start}
+.pwait{display:flex;flex-direction:column;gap:4px;margin:2px 0 4px}
+.pw{font-size:13px;font-weight:600;padding:6px 10px;border-radius:10px;background:var(--piece-soft);color:var(--piece)}
+.pw.late{background:var(--todo-soft);color:var(--todo)}
 #themeBtn{width:40px;height:40px;padding:0;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-size:18px;flex:none}
 @media print{body{background:#fff;color:#000}.card{animation:none}}
 </style>
@@ -440,6 +444,7 @@ document.addEventListener('DOMContentLoaded',function(){set(h.classList.contains
         <p class="hello-d" id="h-date"></p>
         <div class="kpis">
           <button type="button" class="kpi" data-goto="encours"><b id="k-atelier">0</b><span>à l'atelier</span></button>
+          <button type="button" class="kpi" data-goto="piece"><b id="k-piece">0</b><span>attente de pièce</span></button>
           <button type="button" class="kpi" data-goto="pret"><b id="k-pret">0</b><span>à prévenir</span></button>
           <div class="kpi"><b id="k-jour">0</b><span>déposées aujourd'hui</span></div>
         </div>
@@ -706,6 +711,11 @@ const STATUSES = ["encours","piece","pret","rappele","termine"];
 const SHOP = {name:"Bike Trott Store", addr:"Chaussée d'Alsemberg 144, 1060 Saint-Gilles", phone:"+32 487 91 76 96", mail:"info@biketrottstore.com", hours:"Mardi – samedi, 12h00 – 20h00", web:"biketrottstore.com"};
 const MAX_PHOTOS = 6;
 let annCol=null, annPhCol=null, photosCol=null, pending=[], photoCache={}, photoOpen=null, addPhotosFor=null, photoNote="";
+function pieceWait(f){
+  const l=(typeof pieces!=="undefined"?pieces:[]).filter(p=>p.ficheId===f.id&&p.status!=="recu"); if(!l.length) return "";
+  return `<div class="pwait">${l.map(p=>{ const d=Math.floor((Date.now()-(p.createdAt||Date.now()))/86400000); const late=d>=7;
+    return `<span class="pw${late?" late":""}">📦 ${esc(p.name||"Pièce")}${p.qty>1?" ×"+p.qty:""}${p.supplier?" · "+esc(p.supplier):""} · ${p.status==="commande"?"commandée":"à commander"} · ${d===0?"depuis aujourd'hui":"attend depuis "+d+" jour"+(d>1?"s":"")}</span>`; }).join("")}</div>`;
+}
 const paidTotal = f => (num(f.paidCash)||0)+(num(f.paidCard)||0);
 // Historique des paiements (acomptes compris). Anciennes fiches : un seul paiement à la date paidAt.
 function PAYS(f){
@@ -972,7 +982,7 @@ function cardHtml(f, withActions){
   }
   return `<article class="card ${f.status}">
     <div class="top"><div class="id"><span class="av" aria-hidden="true" style="--h:${hue(f.name)}">${esc(initials(f.name))}</span><div><button type="button" class="who cl" data-client="${esc(f.id)}">${esc(f.name||"Client sans nom")}</button><div class="sub">${esc(f.scooter||"Trottinette")} · ${esc(ago(f.createdAt))} · <span class="no">${esc(ficheNo(f))}</span></div></div></div><span class="pills">${f.warranty?`<span class="pill gar">Garantie</span>`:""}${f.signedAt?`<span class="pill sig">Signé</span>`:""}${paidTotal(f)>0?`<span class="pill paid">${num(f.price)!=null&&paidTotal(f)<num(f.price)?"Payé en partie":"Payé"}</span>`:""}<span class="pill ${f.status}">${LABEL[f.status]}</span></span></div>
-    ${withActions?stepper(f.status)+payChips(f):""}
+    ${withActions?stepper(f.status)+payChips(f)+pieceWait(f):""}
     <div class="meta">${[f.phone,f.mail].filter(Boolean).map(esc).join(" · ")}${num(f.price)!=null?` <span class="amount">· ${esc(eur(f.price))}</span>`:""}</div>
     <p class="work">${esc(f.work)}</p>
     ${f.warranty?`<div class="meta">Garantie : ${esc(WSTATUS[f.wStatus||"a_declarer"])}${f.wSupplier?" · "+esc(f.wSupplier):""}${f.wDate?" · achat le "+esc(new Date(f.wDate+"T12:00:00").toLocaleDateString("fr-BE")):""}${f.wInvoice?" · facture "+esc(f.wInvoice):""}</div>`:""}
@@ -1084,6 +1094,7 @@ function render(){
   const today0=new Date(); today0.setHours(0,0,0,0);
   $("h-date").textContent=new Date().toLocaleDateString("fr-BE",{weekday:"long",day:"numeric",month:"long"});
   $("k-atelier").textContent=fiches.filter(f=>f.status==="encours"||f.status==="piece").length;
+  $("k-piece").textContent=fiches.filter(f=>f.status==="piece").length;
   $("k-pret").textContent=fiches.filter(f=>f.status==="pret").length;
   $("k-jour").textContent=fiches.filter(f=>(f.createdAt||0)>=today0.getTime()).length;
   const head=note?`<p class="msg">${esc(note)}</p>`:"";
@@ -1565,10 +1576,10 @@ $("p-list").addEventListener("click",async ev=>{
   try{
     const ref=doc(col,id);
     if(act==="del"){ await deleteDoc(ref); pConfirmDel=null; }
-    else if(act==="commande") await updateDoc(ref,{status:"commande",orderedAt:p.orderedAt||Date.now(),receivedAt:null});
+    else if(act==="commande") await updateDoc(ref,{lastBy:me||"",status:"commande",orderedAt:p.orderedAt||Date.now(),receivedAt:null});
     else if(act==="acommander") await updateDoc(ref,{status:"acommander",orderedAt:null});
     else if(act==="recu"){
-      await updateDoc(ref,{status:"recu",receivedAt:Date.now()});
+      await updateDoc(ref,{lastBy:me||"",status:"recu",receivedAt:Date.now()});
       const f=p.ficheId&&fiches.find(x=>x.id===p.ficheId);
       if(f&&f.status==="piece"&&!pieces.some(o=>o.id!==id&&o.ficheId===f.id&&o.status!=="recu")) await updateDoc(doc(col,f.id),{status:"encours",lastBy:me||""});
     }
