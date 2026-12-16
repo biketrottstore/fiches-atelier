@@ -333,6 +333,13 @@ html.light button.danger{color:var(--warn)!important}
 .act div{display:flex;flex-direction:column;gap:2px;font-size:15px}.act small{color:var(--muted);font-size:13px}
 .act.pay{border-left:4px solid var(--accent)}
 @media (max-width:620px){.nav button{font-size:11.5px!important;padding:8px 2px!important}}
+.quick{display:flex;flex-direction:column;gap:10px;background:var(--surface);border:1px dashed var(--line);border-radius:16px;padding:12px}
+.quick .qt{margin:0;font-weight:700;font-size:14px}
+.qg{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.qg span{width:100%;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.qg button{border-radius:999px;padding:8px 12px;font-size:14px;font-weight:600}
+.qg button.hit{background:var(--accent)!important;color:#fff!important;border-color:var(--accent)!important;transform:scale(.96)}
+.qg .qundo{color:var(--muted);font-weight:500}
 #themeBtn{width:40px;height:40px;padding:0;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-size:18px;flex:none}
 @media print{body{background:#fff;color:#000}.card{animation:none}}
 </style>
@@ -480,6 +487,19 @@ document.addEventListener('DOMContentLoaded',function(){set(h.classList.contains
           </select>
         </label>
         <p class="hint">Chaque prestation choisie s'ajoute à la liste des travaux. Le prix reste à remplir toi-même.</p>
+        <div class="quick" id="quick">
+          <p class="qt">Appuie pour écrire tout seul ✍️</p>
+          <div class="qg"><span>Le client dit</span>
+            <button type="button" data-q="Ne s'allume plus">Ne s'allume plus</button><button type="button" data-q="Ne charge plus">Ne charge plus</button><button type="button" data-q="Coupe en roulant">Coupe en roulant</button><button type="button" data-q="Pneu crevé">Pneu crevé</button><button type="button" data-q="Freine mal">Freine mal</button><button type="button" data-q="Bruit bizarre">Bruit bizarre</button><button type="button" data-q="Message d'erreur à l'écran">Code erreur</button><button type="button" data-q="Accélérateur ne marche plus">Accélérateur HS</button><button type="button" data-q="Lumières ne marchent plus">Lumières HS</button><button type="button" data-q="Jeu dans la direction">Direction qui bouge</button><button type="button" data-q="Tombé / accidenté">Accident</button><button type="button" data-q="Pris l'eau">A pris l'eau</button>
+          </div>
+          <div class="qg"><span>À faire</span>
+            <button type="button" data-q="Changer le pneu">Pneu</button><button type="button" data-q="Changer la chambre à air">Chambre à air</button><button type="button" data-q="Changer les plaquettes de frein">Plaquettes</button><button type="button" data-q="Régler les freins">Régler freins</button><button type="button" data-q="Changer le câble de frein">Câble frein</button><button type="button" data-q="Vérifier le contrôleur">Contrôleur</button><button type="button" data-q="Vérifier la batterie">Batterie</button><button type="button" data-q="Vérifier le chargeur">Chargeur</button><button type="button" data-q="Changer l'écran">Écran</button><button type="button" data-q="Changer l'accélérateur">Accélérateur</button><button type="button" data-q="Resserrer la direction">Direction</button><button type="button" data-q="Entretien complet">Entretien complet</button><button type="button" data-q="Faire un diagnostic">Diagnostic</button>
+          </div>
+          <div class="qg"><span>Où ?</span>
+            <button type="button" data-p="avant">Avant</button><button type="button" data-p="arrière">Arrière</button><button type="button" data-p="avant et arrière">Les deux</button>
+            <button type="button" class="qundo" data-undo="1">↩ Effacer la dernière ligne</button>
+          </div>
+        </div>
         <label for="f-work">Travaux à faire
           <textarea id="f-work" placeholder="ex. changer pneu arrière, régler frein avant, vérifier contrôleur"></textarea>
         </label>
@@ -863,12 +883,13 @@ function stepper(st){
 }
 function initials(n){ const p=String(n||"?").trim().split(/\s+/).filter(Boolean); return ((p[0]||"?")[0]+((p[1]||"")[0]||"")).toUpperCase(); }
 function ago(ts){ if(!ts) return ""; const m=Math.round((Date.now()-ts)/60000); if(m<1) return "à l'instant"; if(m<60) return "il y a "+m+" min"; const h=Math.round(m/60); if(h<24) return "il y a "+h+" h"; const d=Math.round(h/24); return d===1?"hier":"il y a "+d+" jours"; }
+const AVIS_URL="https://search.google.com/local/writereview?placeid=ChIJJ_DVENHFw0cRQvExZDVxq94";
 const KEEP_ACTS=new Set(["pret","encours","rappele","termine","openpay","photos","del","nodel"]);
 function tidyActions(root){
   root.querySelectorAll(".card .actions").forEach(box=>{
     if(box.querySelector(".more")) return;
     const items=[...box.children]; const keep=[], more=[];
-    items.forEach(el=>{ const act=el.dataset&&el.dataset.act; const isCall=el.tagName==="A"&&/^(tel:|https:\/\/wa\.me)/.test(el.getAttribute("href")||"")&&!/bon/i.test(el.textContent); if((act&&KEEP_ACTS.has(act))||(isCall&&box.closest(".card.pret"))) keep.push(el); else more.push(el); });
+    items.forEach(el=>{ const act=el.dataset&&el.dataset.act; const isCall=el.tagName==="A"&&/^(tel:|https:\/\/wa\.me)/.test(el.getAttribute("href")||"")&&!/bon/i.test(el.textContent); if((act&&KEEP_ACTS.has(act))||(el.dataset&&el.dataset.keep)||(isCall&&box.closest(".card.pret"))) keep.push(el); else more.push(el); });
     if(more.length<2) return;
     const d=document.createElement("details"); d.className="more"; d.innerHTML='<summary>Plus…</summary><div class="more-in"></div>';
     more.forEach(el=>d.lastChild.appendChild(el)); keep.forEach(el=>box.appendChild(el)); box.appendChild(d);
@@ -897,6 +918,7 @@ function cardHtml(f, withActions){
       a+=`<button class="ready" data-act="termine" data-id="${f.id}">Client a récupéré : terminé</button>`;
       a+=`<button data-act="pret" data-id="${f.id}">Remettre à rappeler</button>`;
     }
+    if((f.status==="rappele"||f.status==="termine")&&wa){ const am="Bonjour "+(String(f.name||"").split(" ")[0])+", merci d'être passé chez "+SHOP.name+" ! 🛴 Si vous êtes content de la réparation, un petit avis Google nous aiderait beaucoup : "+AVIS_URL+" Merci et bonne route !"; a+=`<a class="btn" data-keep="1" target="_blank" rel="noopener" href="https://wa.me/${wa}?text=${encodeURIComponent(am)}">⭐ Demander un avis</a>`; }
     if(f.status==="termine") a+=`<button data-act="rappele" data-id="${f.id}">Rouvrir la fiche</button>`;
     if(f.status!=="encours"&&payOpen!==f.id) a+=`<button class="primary" data-act="openpay" data-id="${f.id}">${paidTotal(f)>0?"Modifier le paiement":"Encaisser"}</button>`;
     if(f.status==="encours"||f.status==="piece") a+=`<button data-act="pieceopen" data-id="${f.id}">Pièce à commander</button>`;
@@ -1089,6 +1111,14 @@ $("cancel").onclick=resetForm;
 
 $("f-war").addEventListener("change",ev=>{ $("f-wbox").hidden=!ev.target.checked; });
 
+$("quick").addEventListener("click",ev=>{
+  const b=ev.target.closest("button"); if(!b) return; const w=$("f-work"); let lines=w.value.replace(/\s+$/,"").split("\n").filter(x=>x.trim()!=="");
+  if(b.dataset.q) lines.push("• "+b.dataset.q);
+  else if(b.dataset.p){ if(!lines.length) return; lines[lines.length-1]=lines[lines.length-1].replace(/ (avant et arrière|avant|arrière)$/,"")+" "+b.dataset.p; }
+  else if(b.dataset.undo) lines.pop();
+  w.value=lines.join("\n"); b.classList.add("hit"); setTimeout(()=>b.classList.remove("hit"),250);
+  if(navigator.vibrate) navigator.vibrate(8);
+});
 $("f-presta").addEventListener("change",ev=>{
   const v=ev.target.value; if(!v) return;
   const w=$("f-work"); w.value=(w.value.trim()?w.value.trim()+"\n":"")+"• "+v;
