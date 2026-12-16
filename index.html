@@ -348,6 +348,35 @@ html.light button.danger{color:var(--warn)!important}
 .chan{display:flex;flex-wrap:wrap;gap:6px;align-items:center;width:100%;padding:8px;border-radius:14px;background:var(--bg)}
 .chan>span{width:100%;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
 .pill.stock{background:#fff3dc;color:#a35f00}
+.pchips{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 4px}
+.pchip{font-size:12.5px;font-weight:600;padding:4px 10px;border-radius:999px;background:var(--accent-soft);color:var(--accent-text)}
+.pchip.due{background:var(--todo-soft);color:var(--todo)}.pchip.ok{background:var(--ready-soft);color:var(--ready)}
+.paysum{font-size:15px}.paylist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.paylist li{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--bg);border-radius:10px;padding:6px 10px;font-size:14px}
+.paybig{display:grid;grid-template-columns:1fr 1fr;gap:10px}.paybig button{padding:16px 10px;font-size:18px;font-weight:800;border-radius:16px}
+#lb{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.94);display:none;align-items:center;justify-content:center}
+#lb.on{display:flex}
+#lb .lbw{width:100%;height:100%;overflow:auto;display:flex;align-items:center;justify-content:center;touch-action:pinch-zoom pan-x pan-y}
+#lb img{max-width:100%;max-height:100%;object-fit:contain;border-radius:0}
+#lb button{position:absolute;background:rgba(255,255,255,.14)!important;color:#fff!important;border:none!important;border-radius:999px;width:48px;height:48px;font-size:26px;line-height:1;padding:0;display:flex;align-items:center;justify-content:center;box-shadow:none}
+#lb .lbc{top:calc(env(safe-area-inset-top) + 12px);right:12px;font-size:20px}
+#lb .lbp{left:10px;top:50%;transform:translateY(-50%)}#lb .lbx{right:10px;top:50%;transform:translateY(-50%)}
+#lb .lbn{position:absolute;top:calc(env(safe-area-inset-top) + 24px);left:50%;transform:translateX(-50%);color:#fff;font-weight:700;font-size:14px}
+.thumbs img{cursor:zoom-in}
+button.cl{all:unset;cursor:pointer;color:inherit;font:inherit;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+.who.cl{font-weight:700;font-size:inherit}
+#cs{position:fixed;inset:0;z-index:150;background:rgba(12,20,16,.45);backdrop-filter:blur(6px);display:none;align-items:flex-end;justify-content:center}
+#cs.on{display:flex}
+.cs-in{position:relative;background:var(--surface);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:24px 24px 0 0;padding:20px 18px calc(env(safe-area-inset-bottom) + 24px);display:flex;flex-direction:column;gap:12px;animation:rise .25s both}
+@media (min-width:700px){#cs{align-items:center}.cs-in{border-radius:24px}}
+.cs-x{position:absolute;top:14px;right:14px;width:40px;height:40px;border-radius:999px;padding:0}
+.cs-head{display:flex;gap:12px;align-items:center}.cs-head h2{margin:0;font-size:24px}.cs-head .av{width:52px;height:52px;font-size:18px}
+.cs-btns{display:flex;gap:8px;flex-wrap:wrap}.cs-btns .btn{flex:1;text-align:center}
+.cs-box{display:flex;flex-direction:column;gap:6px;background:var(--bg);border-radius:14px;padding:12px;font-size:15px}.cs-box:empty{display:none}
+.cs-in h3{margin:6px 0 0;font-size:16px}
+.cs-f{border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:6px}
+.cs-t{display:flex;justify-content:space-between;gap:8px;align-items:center}.cs-w{white-space:pre-wrap;font-size:14px}
+.cs-f button{align-self:flex-start}
 #themeBtn{width:40px;height:40px;padding:0;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-size:18px;flex:none}
 @media print{body{background:#fff;color:#000}.card{animation:none}}
 </style>
@@ -388,6 +417,8 @@ document.addEventListener('DOMContentLoaded',function(){set(h.classList.contains
     </label>
     <p class="err" id="l-err" role="alert"></p>
     <button class="primary" type="submit" id="l-go">Se connecter</button>
+    <button type="button" class="small" id="l-forgot" style="align-self:flex-start">Mot de passe oublié ?</button>
+    <p class="hint" id="l-info" role="status"></p>
   </form>
 
   <div id="app" hidden>
@@ -664,7 +695,7 @@ async function empreinte(texte){
 // ==================================================================
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-functions.js";
 import { getMessaging, getToken, isSupported as msgSupported } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js";
 import { getFirestore, collection, addDoc, updateDoc, deleteDoc, setDoc, doc, onSnapshot, getDocs, query, where, increment } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -676,8 +707,31 @@ const SHOP = {name:"Bike Trott Store", addr:"Chaussée d'Alsemberg 144, 1060 Sai
 const MAX_PHOTOS = 6;
 let annCol=null, annPhCol=null, photosCol=null, pending=[], photoCache={}, photoOpen=null, addPhotosFor=null, photoNote="";
 const paidTotal = f => (num(f.paidCash)||0)+(num(f.paidCard)||0);
+// Historique des paiements (acomptes compris). Anciennes fiches : un seul paiement à la date paidAt.
+function PAYS(f){
+  if(Array.isArray(f.payments)) return f.payments;
+  const c=num(f.paidCash)||0, k=num(f.paidCard)||0, l=[];
+  if(c) l.push({at:f.paidAt||f.createdAt,cash:c,card:0,old:1});
+  if(k) l.push({at:f.paidAt||f.createdAt,cash:0,card:k,old:1});
+  return l;
+}
+function payStage(f,at){
+  if(f.doneAt&&at>=f.doneAt-120000) return "à la récupération";
+  if(f.calledAt&&at>=f.calledAt) return "client prévenu";
+  if(f.readyAt&&at>=f.readyAt) return "trottinette prête";
+  if(f.createdAt&&at-f.createdAt<3600000) return "au dépôt";
+  return "pendant la réparation";
+}
+function payChips(f){
+  const l=PAYS(f); if(!l.length) return "";
+  const pr=num(f.price); let run=0;
+  const chips=l.map(p=>{ run+=(p.cash||0)+(p.card||0); const ac=pr!=null&&run<pr-0.001;
+    return `<span class="pchip">💶 ${ac?"Acompte ":""}${eur((p.cash||0)+(p.card||0))} ${p.cash?"cash":"carte"} · ${esc(payStage(f,p.at))}</span>`; }).join("");
+  const reste=pr!=null?Math.round((pr-paidTotal(f))*100)/100:null;
+  return `<div class="pchips">${chips}${reste!=null&&reste>0.001?`<span class="pchip due">Reste à payer ${eur(reste)}</span>`:reste!=null?`<span class="pchip ok">✓ Tout payé</span>`:""}</div>`;
+}
 const sumOf = (list,key) => list.reduce((t,f)=>t+(num(f[key])||0),0);
-let payOpen=null, payDraft={cash:"",carte:""};
+let payOpen=null, payDraft={amt:""};
 const EMPTY = {encours:"Aucune réparation en cours. Ajoutez une fiche quand un client dépose sa trottinette.",
                piece:"Aucune trottinette en attente de pièce.",
                pret:"Personne à rappeler pour l'instant.", rappele:"Aucun client prévenu pour l'instant.",
@@ -900,7 +954,7 @@ function cardHtml(f, withActions){
     }
     if(f.status==="termine"){ const am="Bonjour "+(String(f.name||"").split(" ")[0])+", merci d'être passé chez "+SHOP.name+" ! 🛴 Si vous êtes content de la réparation, un petit avis Google nous aiderait beaucoup : "+AVIS_URL+" Merci et bonne route !"; a+= wa ? `<a class="btn" data-keep="1" target="_blank" rel="noopener" href="https://wa.me/${wa}?text=${encodeURIComponent(am)}">⭐ Demander un avis</a>` : f.mail ? `<a class="btn" data-keep="1" href="mailto:${encodeURIComponent(f.mail)}?subject=${encodeURIComponent("Merci de votre visite chez "+SHOP.name)}&body=${encodeURIComponent(am)}">⭐ Demander un avis</a>` : `<a class="btn" data-keep="1" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(am)}">⭐ Demander un avis</a>`; }
     if(f.status==="termine") a+=`<button data-act="rappele" data-id="${f.id}">Rouvrir la fiche</button>`;
-    if(f.status!=="encours"&&payOpen!==f.id) a+=`<button class="primary" data-act="openpay" data-id="${f.id}">${paidTotal(f)>0?"Modifier le paiement":"Encaisser"}</button>`;
+    if(payOpen!==f.id){ const pr=num(f.price), due=pr!=null?pr-paidTotal(f):null; a+=`<button class="${due!=null&&due<=0.001&&paidTotal(f)>0?"":"primary "}paybtn" data-act="openpay" data-id="${f.id}">${due!=null&&due<=0.001&&paidTotal(f)>0?"💶 Paiements ✓":"💶 Encaisser"+(paidTotal(f)>0&&due>0?" le reste":"")}</button>`; }
     if(f.status==="encours"||f.status==="piece") a+=`<button data-act="pieceopen" data-id="${f.id}">Pièce à commander</button>`;
     if(f.warranty) a+=`<button data-act="waropen" data-id="${f.id}">${warOpen===f.id?"Fermer la demande garantie":"Demande garantie fournisseur"}</button>`;
     a+=`<button data-act="sign" data-id="${f.id}">${f.signedAt?"Refaire signer":"✍️ Faire signer le client"}</button>`;
@@ -917,20 +971,20 @@ function cardHtml(f, withActions){
       : `<button class="danger" data-act="askdel" data-id="${f.id}">Supprimer</button>`;
   }
   return `<article class="card ${f.status}">
-    <div class="top"><div class="id"><span class="av" aria-hidden="true" style="--h:${hue(f.name)}">${esc(initials(f.name))}</span><div><div class="who">${esc(f.name||"Client sans nom")}</div><div class="sub">${esc(f.scooter||"Trottinette")} · ${esc(ago(f.createdAt))} · <span class="no">${esc(ficheNo(f))}</span></div></div></div><span class="pills">${f.warranty?`<span class="pill gar">Garantie</span>`:""}${f.signedAt?`<span class="pill sig">Signé</span>`:""}${paidTotal(f)>0?`<span class="pill paid">${num(f.price)!=null&&paidTotal(f)<num(f.price)?"Payé en partie":"Payé"}</span>`:""}<span class="pill ${f.status}">${LABEL[f.status]}</span></span></div>
-    ${withActions?stepper(f.status):""}
+    <div class="top"><div class="id"><span class="av" aria-hidden="true" style="--h:${hue(f.name)}">${esc(initials(f.name))}</span><div><button type="button" class="who cl" data-client="${esc(f.id)}">${esc(f.name||"Client sans nom")}</button><div class="sub">${esc(f.scooter||"Trottinette")} · ${esc(ago(f.createdAt))} · <span class="no">${esc(ficheNo(f))}</span></div></div></div><span class="pills">${f.warranty?`<span class="pill gar">Garantie</span>`:""}${f.signedAt?`<span class="pill sig">Signé</span>`:""}${paidTotal(f)>0?`<span class="pill paid">${num(f.price)!=null&&paidTotal(f)<num(f.price)?"Payé en partie":"Payé"}</span>`:""}<span class="pill ${f.status}">${LABEL[f.status]}</span></span></div>
+    ${withActions?stepper(f.status)+payChips(f):""}
     <div class="meta">${[f.phone,f.mail].filter(Boolean).map(esc).join(" · ")}${num(f.price)!=null?` <span class="amount">· ${esc(eur(f.price))}</span>`:""}</div>
     <p class="work">${esc(f.work)}</p>
     ${f.warranty?`<div class="meta">Garantie : ${esc(WSTATUS[f.wStatus||"a_declarer"])}${f.wSupplier?" · "+esc(f.wSupplier):""}${f.wDate?" · achat le "+esc(new Date(f.wDate+"T12:00:00").toLocaleDateString("fr-BE")):""}${f.wInvoice?" · facture "+esc(f.wInvoice):""}</div>`:""}
     ${fichePieces(f.id).length?`<div class="meta">Pièces : ${fichePieces(f.id).map(p=>esc(p.name)+(p.qty>1?" ×"+p.qty:"")+" ("+esc(PSTATUS[p.status]).toLowerCase()+")").join(" · ")}</div>`:""}
-    ${f.company?`<div class="meta">🏢 <b>${esc(f.company)}</b>${f.tva?" · TVA "+esc(f.tva):""}</div>`:""}<div class="meta">Déposée ${esc(when(f.createdAt))}${f.readyAt?" · terminée "+esc(when(f.readyAt)):""}${f.calledAt?" · prévenu "+esc(when(f.calledAt)):""}${f.status==="termine"&&f.doneAt?" · récupérée "+esc(when(f.doneAt)):""}${paidTotal(f)>0&&f.paidAt?" · encaissé "+esc(when(f.paidAt)):""}${f.signedAt?" · signé le "+esc(when(f.signedAt)):""}${f.createdBy?" · fiche de "+esc(f.createdBy):""}</div>
+    ${f.company?`<div class="meta">🏢 <b>${esc(f.company)}</b>${f.tva?" · TVA "+esc(f.tva):""}</div>`:""}<div class="meta">Déposée ${esc(when(f.createdAt))}${f.readyAt?" · terminée "+esc(when(f.readyAt)):""}${f.calledAt?" · prévenu "+esc(when(f.calledAt)):""}${f.status==="termine"&&f.doneAt?" · récupérée "+esc(when(f.doneAt)):""}${paidTotal(f)>0&&f.paidAt?" · encaissé "+esc(when(f.paidAt)):""}${f.signedAt?" · signé le "+esc(when(f.signedAt)):""}${f.createdBy?" · fiche de "+esc(who(f.createdBy)):""}</div>
     ${paidTotal(f)>0?`<div class="meta"><span class="amount">Payé : cash ${esc(eur(f.paidCash||0))} · carte ${esc(eur(f.paidCard||0))}</span>${num(f.price)!=null&&paidTotal(f)<num(f.price)?" · reste "+esc(eur(num(f.price)-paidTotal(f))):""}</div>`:""}
-    ${withActions&&photoOpen===f.id?`<div class="pay actions">
+    ${withActions&&photoOpen===f.id?`<div class="pay paypanel">
       ${photoCache[f.id]?(realPhotos(photoCache[f.id]).length?`<div class="thumbs">${realPhotos(photoCache[f.id]).map((p,i)=>`<a href="${p.data}" target="_blank" rel="noopener"><img src="${p.data}" alt="Photo ${i+1} de la trottinette"></a>`).join("")}</div>`:`<p class="msg">Pas encore de photo.</p>`):`<p class="msg">Chargement des photos…</p>`}
       ${photoNote?`<p class="err" role="alert">${esc(photoNote)}</p>`:""}
       ${(f.photoCount||0)<MAX_PHOTOS?`<div class="wrap"><button class="primary" data-act="addphotos" data-id="${f.id}">📷 Ajouter des photos</button></div>`:`<p class="hint">Maximum de ${MAX_PHOTOS} photos atteint.</p>`}
     </div>`:""}
-    ${withActions&&pieceOpen===f.id?`<div class="pay actions">
+    ${withActions&&pieceOpen===f.id?`<div class="pay paypanel">
       <b>Pièce à commander pour ce client</b>
       <label>Article<input data-pd="name" type="text" list="dl-art" value="${esc(pieceDraft.name)}" placeholder="ex. Plaquettes de frein"></label>
       <div class="row"><label>Quantité<input data-pd="qty" type="number" min="1" inputmode="numeric" value="${esc(pieceDraft.qty)}"></label>
@@ -940,7 +994,7 @@ function cardHtml(f, withActions){
       <p class="err" id="pdErr" role="alert"></p>
       <div class="wrap"><button class="primary" data-act="piecesave" data-id="${f.id}">Ajouter à la liste</button><button data-act="piececlose" data-id="${f.id}">Annuler</button></div>
     </div>`:""}
-    ${withActions&&warOpen===f.id?`<div class="pay actions">
+    ${withActions&&warOpen===f.id?`<div class="pay paypanel">
       <b>Demande de garantie au fournisseur</b>
       <div class="wrap" role="group" aria-label="Langue du message">
         <button data-act="warlang" data-lang="fr" data-id="${f.id}" aria-pressed="${warLang==="fr"}">Français</button>
@@ -959,12 +1013,14 @@ function cardHtml(f, withActions){
       </label>
       ${warNote?`<p class="msg" role="status">${esc(warNote)}</p>`:""}
     </div>`:""}
-    ${withActions&&payOpen===f.id?`<div class="pay actions">
-      <label>Payé en cash (€)<input data-pay="cash" type="text" inputmode="decimal" placeholder="0" value="${esc(payDraft.cash)}"></label>
-      <label>Payé par carte (€)<input data-pay="carte" type="text" inputmode="decimal" placeholder="0" value="${esc(payDraft.carte)}"></label>
+    ${withActions&&payOpen===f.id?(()=>{ const l=PAYS(f), pr=num(f.price), paid=paidTotal(f), reste=pr!=null?Math.max(0,Math.round((pr-paid)*100)/100):null; return `<div class="pay paypanel">
+      <div class="paysum">${pr!=null?`Prix ${eur(pr)} · `:""}Déjà payé ${eur(paid)}${reste!=null?` · <b>Reste ${eur(reste)}</b>`:""}</div>
+      ${l.length?`<ul class="paylist">${l.map((p,i)=>`<li><span>${p.old?"":esc(new Date(p.at).toLocaleString("fr-BE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}))+" · "}${p.cash?"💵 "+eur(p.cash)+" cash":"💳 "+eur(p.card)+" carte"}${p.by?" · "+esc(who(p.by)):""}</span>${seeTotals?`<button class="small danger" data-act="paydel" data-i="${i}" data-id="${f.id}" aria-label="Supprimer ce paiement">✕</button>`:""}</li>`).join("")}</ul>`:""}
+      <label>Montant reçu maintenant (€)<input data-pay="amt" type="text" inputmode="decimal" placeholder="0" value="${esc(payDraft.amt)}"></label>
+      <div class="paybig"><button class="ready" data-act="paycash" data-id="${f.id}">💵 Cash</button><button class="primary" data-act="paycard" data-id="${f.id}">💳 Carte</button></div>
       <p class="err" id="payErr" role="alert"></p>
-      <div class="wrap"><button class="primary" data-act="savepay" data-id="${f.id}">Enregistrer le paiement</button><button data-act="closepay" data-id="${f.id}">Annuler</button></div>
-    </div>`:""}
+      <button data-act="closepay" data-id="${f.id}">Fermer</button>
+    </div>`; })():""}
     ${a?`<div class="wrap actions">${a}</div>`:""}</article>`;
 }
 
@@ -991,7 +1047,7 @@ function pieceRow(p){
   return `<div class="piece-row">
     <div class="t"><span>${esc(p.name)}${p.qty>1?" × "+esc(p.qty):""}</span><span class="pills">${p.urgent&&p.status!=="recu"?`<span class="pill urg">Urgent</span>`:""}</span></div>
     <div class="meta">${f?"Pour "+esc(f.name||f.phone||"un client")+" ("+esc(ficheNo(f))+")":(p.note?esc(p.note):"Stock")}${p.supplier?" · "+esc(p.supplier):""}</div>
-    <div class="meta">Demandé ${esc(when(p.createdAt))}${p.createdBy?" par "+esc(p.createdBy):""}${p.orderedAt?" · commandé "+esc(when(p.orderedAt)):""}${p.receivedAt?" · reçu "+esc(when(p.receivedAt)):""}</div>
+    <div class="meta">Demandé ${esc(when(p.createdAt))}${p.createdBy?" par "+esc(who(p.createdBy)):""}${p.orderedAt?" · commandé "+esc(when(p.orderedAt)):""}${p.receivedAt?" · reçu "+esc(when(p.receivedAt)):""}</div>
     <div class="wrap actions">${a}</div></div>`;
 }
 function renderPieces(){
@@ -1022,8 +1078,8 @@ function render(){
     $("t-pret").textContent=eur(total(fiches.filter(f=>f.status==="pret")));
     const today=dayKey(Date.now());
     $("t-jour").textContent=eur(total(fiches.filter(f=>f.createdAt&&dayKey(f.createdAt)===today)));
-    const paidToday=fiches.filter(f=>f.paidAt&&dayKey(f.paidAt)===today);
-    $("t-cash").textContent=eur(sumOf(paidToday,"paidCash")); $("t-carte").textContent=eur(sumOf(paidToday,"paidCard"));
+    let tc=0, tk=0; fiches.forEach(f=>PAYS(f).forEach(p=>{ if(p.at&&dayKey(p.at)===today){ tc+=p.cash||0; tk+=p.card||0; } }));
+    $("t-cash").textContent=eur(tc); $("t-carte").textContent=eur(tk);
   }
   const today0=new Date(); today0.setHours(0,0,0,0);
   $("h-date").textContent=new Date().toLocaleDateString("fr-BE",{weekday:"long",day:"numeric",month:"long"});
@@ -1155,8 +1211,8 @@ $("list").addEventListener("click", async ev=>{
   if(act==="nodel"){confirmDel=null;render();return}
   if(act==="openpay"){
     payOpen=id; const s=v=>num(v)?String(num(v)).replace(".",","):"";
-    payDraft={cash:s(f.paidCash),carte:s(f.paidCard)};
-    if(!paidTotal(f)&&num(f.price)!=null) payDraft.cash="";
+    const pr=num(f.price), due=pr!=null?Math.round((pr-paidTotal(f))*100)/100:null;
+    payDraft={amt:due!=null&&due>0?s(due):""};
     render(); return;
   }
   if(act==="closepay"){payOpen=null;render();return}
@@ -1217,11 +1273,22 @@ $("list").addEventListener("click", async ev=>{
     else if(act==="pret") await updateDoc(ref,{lastBy:me||"",status:"pret",readyAt:f.readyAt||Date.now(),calledAt:null});
     else if(act==="rappele") await updateDoc(ref,{lastBy:me||"",status:"rappele",calledAt:f.calledAt||Date.now(),doneAt:null});
     else if(act==="termine") await updateDoc(ref,{lastBy:me||"",status:"termine",doneAt:Date.now()});
-    else if(act==="savepay"){
-      const c=payDraft.cash.trim()?num(payDraft.cash):0, k=payDraft.carte.trim()?num(payDraft.carte):0;
-      if(c==null||k==null){ const e=$("payErr"); if(e) e.textContent="Les montants doivent être des nombres, par exemple 50 ou 35,50."; b.disabled=false; return; }
-      await updateDoc(ref,{lastBy:me||"",paidCash:c,paidCard:k,paidAt:c+k>0?Date.now():null});
-      payOpen=null; render();
+    else if(act==="paycash"||act==="paycard"){
+      const v=num(payDraft.amt);
+      if(v==null||v<=0){ const e=$("payErr"); if(e) e.textContent="Écris le montant reçu, par exemple 50 ou 35,50."; b.disabled=false; return; }
+      const l=PAYS(f).map(p=>({at:p.at,cash:p.cash||0,card:p.card||0,...(p.by?{by:p.by}:{}),...(p.old?{old:1}:{})}));
+      l.push({at:Date.now(),cash:act==="paycash"?v:0,card:act==="paycard"?v:0,by:me||""});
+      const c=l.reduce((t,p)=>t+(p.cash||0),0), k=l.reduce((t,p)=>t+(p.card||0),0);
+      await updateDoc(ref,{lastBy:me||"",payments:l,paidCash:Math.round(c*100)/100,paidCard:Math.round(k*100)/100,paidAt:Date.now()});
+      toast("💶 "+eur(v)+(act==="paycash"?" cash":" carte")+" enregistré"); payOpen=null; render();
+    }
+    else if(act==="paydel"){
+      if(!seeTotals){ b.disabled=false; return; }
+      const i=+b.dataset.i, l=PAYS(f).map(p=>({...p})); const x=l[i]; if(!x){ b.disabled=false; return; }
+      if(!window.confirm("Supprimer ce paiement de "+eur((x.cash||0)+(x.card||0))+" ?")){ b.disabled=false; return; }
+      l.splice(i,1);
+      const c=l.reduce((t,p)=>t+(p.cash||0),0), k=l.reduce((t,p)=>t+(p.card||0),0);
+      await updateDoc(ref,{lastBy:me||"",payments:l,paidCash:Math.round(c*100)/100,paidCard:Math.round(k*100)/100,paidAt:l.length?Math.max(...l.map(p=>p.at||0)):null});
     }
     else await updateDoc(ref,{lastBy:me||"",status:"encours",readyAt:null,calledAt:null});
     confirmDel=null;
@@ -1323,7 +1390,7 @@ function occRow(o){
     ${o.note?`<div class="meta">${esc(o.note)}</div>`:""}
     <div class="wrap"><button class="small" data-oact="photos" data-id="${o.id}" aria-expanded="${oOpen===o.id}">${oOpen===o.id?"Masquer les photos":"📷 Photos ("+(o.photoCount||0)+")"}</button></div>
     ${oOpen===o.id?occPhotos(o):""}
-    <div class="meta">Entrée ${esc(when(o.createdAt))}${o.createdBy?" par "+esc(o.createdBy):""}${o.soldAt?" · vendue "+esc(when(o.soldAt)):""}${o.returnedAt?" · rendue "+esc(when(o.returnedAt)):""}</div>
+    <div class="meta">Entrée ${esc(when(o.createdAt))}${o.createdBy?" par "+esc(who(o.createdBy)):""}${o.soldAt?" · vendue "+esc(when(o.soldAt)):""}${o.returnedAt?" · rendue "+esc(when(o.returnedAt)):""}</div>
     <div class="wrap actions">${a}</div></div>`;
 }
 function occPhotos(o){
@@ -1598,10 +1665,62 @@ document.addEventListener("click",ev=>{
   toast((ig?"📸 Texte Instagram copié":"🛒 Annonce copiée")+" — ajoute les photos (📷 Photos → Enregistrer), colle le texte et publie");
 },true);
 
+// ---------- Fiche client complète ----------
+const digits=v=>String(v||"").replace(/\D/g,"").replace(/^32/,"0").replace(/^0032/,"0");
+const normName=v=>String(v||"").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+function clientFiches(f){
+  const ph=digits(f.phone), nm=normName(f.name);
+  return fiches.filter(x=>(ph.length>=8&&digits(x.phone)===ph)||(nm&&normName(x.name)===nm)).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+}
+function openClient(id){
+  const f=fiches.find(x=>x.id===id); if(!f){ toast("Fiche introuvable (supprimée ?)"); return; }
+  const all=clientFiches(f), wa=f.phone?waNumber(f.phone):"";
+  const comp=all.find(x=>x.company)||{}, mail=(all.find(x=>x.mail)||{}).mail;
+  const tot=all.reduce((t,x)=>t+paidTotal(x),0);
+  const h=`<div class="cs-in" role="dialog" aria-label="Fiche client">
+    <button type="button" class="cs-x" aria-label="Fermer">✕</button>
+    <div class="cs-head"><span class="av" style="--h:${hue(f.name)}">${esc(initials(f.name))}</span><div><h2>${esc(f.name||"Client")}</h2><div class="sub">${all.length} passage${all.length>1?"s":""} à l'atelier${seeTotals&&tot?" · "+eur(tot)+" payés au total":""}</div></div></div>
+    <div class="cs-btns">${f.phone?`<a class="btn" href="tel:${esc(f.phone)}">📞 Appeler</a>`:""}${wa?`<a class="btn primary" target="_blank" rel="noopener" href="https://wa.me/${wa}">💬 WhatsApp</a>`:""}${mail?`<a class="btn" href="mailto:${esc(mail)}">✉️ E-mail</a>`:""}</div>
+    <div class="cs-box">${f.phone?`<div>📱 ${esc(f.phone)}</div>`:""}${mail?`<div>✉️ ${esc(mail)}</div>`:""}${comp.company?`<div>🏢 <b>${esc(comp.company)}</b>${comp.tva?" · TVA "+esc(comp.tva):""}${comp.companyAddr?"<br>"+esc(comp.companyAddr):""}</div>`:""}</div>
+    <h3>Historique</h3>
+    ${all.map(x=>`<div class="cs-f"><div class="cs-t"><b>${esc(x.scooter||"Trottinette")}</b><span class="pill ${x.status}">${LABEL[x.status]}</span></div>
+      <div class="sub">${esc(when(x.createdAt))} · ${esc(ficheNo(x))}${num(x.price)!=null?" · "+eur(x.price):""}</div>
+      ${x.work?`<div class="cs-w">${esc(x.work)}</div>`:""}
+      ${payChips(x)}
+      <button type="button" class="small" data-csopen="${esc(x.id)}">Ouvrir cette fiche${x.photoCount?" · 📷 "+x.photoCount:""}</button></div>`).join("")}
+  </div>`;
+  let o=$("cs"); if(!o){ o=document.createElement("div"); o.id="cs"; document.body.appendChild(o);
+    o.addEventListener("click",ev=>{ if(ev.target===o||ev.target.closest(".cs-x")){ csClose(); return; }
+      const b=ev.target.closest("[data-csopen]"); if(b){ const x=fiches.find(y=>y.id===b.dataset.csopen); csClose(); if(x){ $("nav").querySelector('button[data-v="atelier"]').click(); $("q").value=x.name||""; render(); setTimeout(()=>{ const c=document.querySelector(`[data-client="${CSS.escape(x.id)}"]`); if(c) c.closest(".card").scrollIntoView({behavior:"smooth",block:"start"}); },150); } } });
+  }
+  o.innerHTML=h; o.classList.add("on"); document.body.style.overflow="hidden";
+}
+function csClose(){ const o=$("cs"); if(o) o.classList.remove("on"); document.body.style.overflow=""; }
+document.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.closest("[data-client]"); if(!b) return; ev.stopPropagation(); openClient(b.dataset.client); },true);
+
+// ---------- Photos en plein écran ----------
+let lbList=[], lbI=0;
+function lbShow(){ const o=$("lb"); if(!o) return; o.querySelector("img").src=lbList[lbI]; o.querySelector(".lbn").textContent=(lbI+1)+" / "+lbList.length; o.querySelector(".lbp").hidden=o.querySelector(".lbx").hidden=lbList.length<2; }
+function lbOpen(list,i){
+  if(!$("lb")){ const d=document.createElement("div"); d.id="lb"; d.innerHTML='<button type="button" class="lbc" aria-label="Fermer">✕</button><span class="lbn"></span><div class="lbw"><img alt="Photo agrandie"></div><button type="button" class="lbp" aria-label="Photo précédente">‹</button><button type="button" class="lbx" aria-label="Photo suivante">›</button>'; document.body.appendChild(d);
+    d.addEventListener("click",ev=>{ if(ev.target.closest(".lbc")||ev.target===d||ev.target.classList.contains("lbw")) lbClose(); else if(ev.target.closest(".lbp")){lbI=(lbI-1+lbList.length)%lbList.length;lbShow()} else if(ev.target.closest(".lbx")){lbI=(lbI+1)%lbList.length;lbShow()} });
+    let x0=null; d.addEventListener("touchstart",e=>{ x0=e.touches.length===1?e.touches[0].clientX:null },{passive:true});
+    d.addEventListener("touchend",e=>{ if(x0==null||lbList.length<2) return; const dx=e.changedTouches[0].clientX-x0; if(Math.abs(dx)>60&&(window.visualViewport?visualViewport.scale<=1.01:true)){ lbI=(lbI+(dx<0?1:-1)+lbList.length)%lbList.length; lbShow(); } x0=null; },{passive:true});
+    document.addEventListener("keydown",e=>{ if(!$("lb").classList.contains("on")) return; if(e.key==="Escape") lbClose(); if(e.key==="ArrowRight"){lbI=(lbI+1)%lbList.length;lbShow()} if(e.key==="ArrowLeft"){lbI=(lbI-1+lbList.length)%lbList.length;lbShow()} });
+  }
+  lbList=list; lbI=i; lbShow(); $("lb").classList.add("on"); document.body.style.overflow="hidden";
+}
+function lbClose(){ $("lb").classList.remove("on"); document.body.style.overflow=""; }
+document.addEventListener("click",ev=>{
+  const img=ev.target.closest&&ev.target.closest(".thumbs img, .ophotos img, .occ-ph img"); if(!img||img.closest("#lb")) return;
+  const box=img.closest(".thumbs, .ophotos, .occ-ph"); const imgs=[...box.querySelectorAll("img")];
+  ev.preventDefault(); ev.stopPropagation(); lbOpen(imgs.map(x=>x.src), imgs.indexOf(img));
+},true);
+
 // ---------- Activité en direct ----------
 let actDay=0, actUnsubs=[], actA=[], actC=[];
 const ICON={depot:"🆕",encours:"🔧",piece:"📦",pret:"✅",rappele:"📞",termine:"🛵",suivi:"📲",pay:"💶"};
-const NOMS={"ambd.logistics@gmail.com":"Dave","dave.benbaruk@hotmail.fr":"Dave","serialgamingtv@gmail.com":"Le mécano"};
+const NOMS={"ambd.logistics@gmail.com":"Big Patron","dave.benbaruk@hotmail.fr":"Chef d'atelier","serialgamingtv@gmail.com":"Max"};
 const who=e=>{ if(NOMS[String(e||"").toLowerCase()]) return NOMS[String(e).toLowerCase()]; e=String(e||""); const n=e.split("@")[0].split(/[._-]/)[0]; return n?n.charAt(0).toUpperCase()+n.slice(1):"?"; };
 function actRender(){
   const items=[...actA,...actC].sort((x,y)=>y.at-x.at);
@@ -1610,7 +1729,7 @@ function actRender(){
   $("a-next").disabled=actDay>=0;
   const cash=actC.reduce((t,c)=>t+(c.cash||0),0), card=actC.reduce((t,c)=>t+(c.carte||0),0);
   $("a-sum").textContent=actA.length+(actA.length>1?" actions":" action")+(seeTotals?" · encaissé "+eur(cash+card)+" (cash "+eur(cash)+" · carte "+eur(card)+")":"");
-  $("a-list").innerHTML=items.length?items.map(x=>`<div class="act${x.montant!=null?" pay":""}"><time>${new Date(x.at).toLocaleTimeString("fr-BE",{hour:"2-digit",minute:"2-digit"})}</time><span class="ic">${x.montant!=null?ICON.pay:(ICON[x.type]||"•")}</span><div><span><b>${esc(who(x.by))}</b> ${esc(x.montant!=null?"a encaissé "+eur(x.montant)+" ("+[x.cash?"cash "+eur(x.cash):"",x.carte?"carte "+eur(x.carte):""].filter(Boolean).join(" + ")+")":x.text||"")}</span><small>${esc(x.name||"")}${x.scooter?" · "+esc(x.scooter):""}</small></div></div>`).join(""):`<p class="msg">Rien pour ce jour-là.</p>`;
+  $("a-list").innerHTML=items.length?items.map(x=>`<div class="act${x.montant!=null?" pay":""}"><time>${new Date(x.at).toLocaleTimeString("fr-BE",{hour:"2-digit",minute:"2-digit"})}</time><span class="ic">${x.montant!=null?ICON.pay:(ICON[x.type]||"•")}</span><div><span><b>${esc(who(x.by))}</b> ${esc(x.montant!=null?(x.montant<0?"a supprimé un paiement de "+eur(-x.montant):"a encaissé "+eur(x.montant))+" ("+[x.cash?"cash "+eur(x.cash):"",x.carte?"carte "+eur(x.carte):""].filter(Boolean).join(" + ")+")":x.text||"")}</span><small>${x.ficheId?`<button type="button" class="cl" data-client="${esc(x.ficheId)}">${esc(x.name||"")}</button>`:esc(x.name||"")}${x.scooter?" · "+esc(x.scooter):""}</small></div></div>`).join(""):`<p class="msg">Rien pour ce jour-là.</p>`;
 }
 function actSub(){
   actUnsubs.forEach(u=>u()); actUnsubs=[]; actA=[]; actC=[];
@@ -1672,6 +1791,14 @@ if(Object.values(firebaseConfig).some(v=>v==="A_REMPLIR")){
     $("l-go").disabled=false;
   });
   $("logout").onclick=()=>signOut(auth);
+  $("l-forgot").onclick=async()=>{
+    const m=$("l-mail").value.trim(); $("l-err").textContent="";
+    if(!m){ $("l-err").textContent="Écris d'abord ton e-mail au-dessus, puis appuie sur « Mot de passe oublié ? »."; return; }
+    $("l-forgot").disabled=true;
+    try{ auth.languageCode="fr"; await sendPasswordResetEmail(auth,m); $("l-info").textContent="📧 E-mail envoyé à "+m+". Ouvre-le (regarde aussi dans les spams), choisis un nouveau mot de passe, puis reviens te connecter."; }
+    catch(e){ $("l-err").textContent=e&&e.code==="auth/network-request-failed"?"Pas de connexion internet. Réessayez.":"Impossible d'envoyer l'e-mail. Vérifie l'adresse."; }
+    $("l-forgot").disabled=false;
+  };
 
   onAuthStateChanged(auth,user=>{
     $("boot").hidden=true;
@@ -1681,7 +1808,7 @@ if(Object.values(firebaseConfig).some(v=>v==="A_REMPLIR")){
     }
     me=(user.email||"").toLowerCase(); seeTotals=false;
     empreinte(me).then(h=>{ if(me===(user.email||"").toLowerCase()){ seeTotals=allowed.includes(h); render(); } }).catch(()=>{});
-    $("login").hidden=true; $("l-pass").value=""; $("app").hidden=false; $("userBox").hidden=false; $("userMail").textContent=me;
+    $("login").hidden=true; $("l-pass").value=""; $("app").hidden=false; $("userBox").hidden=false; $("userMail").textContent=who(me);
     note=""; render(); pushState();
     unsub=onSnapshot(col,snap=>{
       const all=snap.docs.map(x=>({...x.data(),id:x.id}));
