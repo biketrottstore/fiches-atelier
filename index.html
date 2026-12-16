@@ -381,6 +381,10 @@ button.cl{all:unset;cursor:pointer;color:inherit;font:inherit;text-decoration:un
 .pwait{display:flex;flex-direction:column;gap:4px;margin:2px 0 4px}
 .pw{font-size:13px;font-weight:600;padding:6px 10px;border-radius:10px;background:var(--piece-soft);color:var(--piece)}
 .pw.late{background:var(--todo-soft);color:var(--todo)}
+.devis .dv-h{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.dv-l{display:grid;grid-template-columns:1fr 110px 40px;gap:6px;align-items:center}
+.dv-t{font-size:15px;padding:8px 10px;background:var(--bg);border-radius:10px}
+.dv-b{display:flex;flex-wrap:wrap;gap:8px}
 #themeBtn{width:40px;height:40px;padding:0;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-size:18px;flex:none}
 @media print{body{background:#fff;color:#000}.card{animation:none}}
 </style>
@@ -711,6 +715,67 @@ const STATUSES = ["encours","piece","pret","rappele","termine"];
 const SHOP = {name:"Bike Trott Store", addr:"Chaussée d'Alsemberg 144, 1060 Saint-Gilles", phone:"+32 487 91 76 96", mail:"info@biketrottstore.com", hours:"Mardi – samedi, 12h00 – 20h00", web:"biketrottstore.com"};
 const MAX_PHOTOS = 6;
 let annCol=null, annPhCol=null, photosCol=null, pending=[], photoCache={}, photoOpen=null, addPhotosFor=null, photoNote="";
+let devisOpen=null, devisDraft=[];
+const DEVIS_URL=t=>"https://biketrottstore.github.io/fiches-atelier/devis.html?id="+t;
+const devisNo=f=>"D-"+ficheNo(f).replace(/^BTS-/,"");
+function devisTotal(lines){ return Math.round(lines.reduce((t,l)=>t+(num(l.p)||0),0)*100)/100; }
+function devisPanel(f){
+  const tot=devisTotal(devisDraft), ht=Math.round(tot/1.21*100)/100, d=f.devis;
+  return `<div class="pay paypanel devis">
+    <div class="dv-h"><b>📄 Devis ${esc(devisNo(f))}</b>${d&&d.status==="accepte"?`<span class="pill paid">Accepté</span>`:d&&d.sentAt?`<span class="pill encours">Envoyé</span>`:""}</div>
+    ${devisDraft.map((l,i)=>`<div class="dv-l"><input data-dvl="${i}" type="text" value="${esc(l.l)}" placeholder="Travail ou pièce"><span class="euro"><input data-dvp="${i}" type="text" inputmode="decimal" value="${esc(l.p)}" placeholder="0"><span aria-hidden="true">€</span></span><button type="button" class="small" data-dv="rm" data-i="${i}" aria-label="Enlever la ligne">✕</button></div>`).join("")}
+    <button type="button" class="small" data-dv="add" data-id="${f.id}">＋ Ajouter une ligne</button>
+    <div class="dv-t">HTVA ${eur(ht)} · TVA 21 % ${eur(Math.round((tot-ht)*100)/100)} · <b>Total TVAC ${eur(tot)}</b></div>
+    <div class="dv-b">
+      <button type="button" class="primary" data-dv="wa" data-id="${f.id}">💬 Envoyer par WhatsApp</button>
+      <button type="button" data-dv="mail" data-id="${f.id}">✉️ Par e-mail</button>
+      <button type="button" data-dv="view" data-id="${f.id}">👁 Voir le devis</button>
+      <button type="button" class="ready" data-dv="ok" data-id="${f.id}">✅ Devis accepté</button>
+      <button type="button" data-dv="close" data-id="${f.id}">Fermer</button>
+    </div>
+    <p class="hint" id="dvMsg">Les prix sont TVA comprise. Le client reçoit un lien vers son devis, qu'il peut enregistrer en PDF.</p>
+  </div>`;
+}
+async function devisSave(f){
+  const lines=devisDraft.filter(l=>String(l.l).trim()||num(l.p)).map(l=>({l:String(l.l).trim(),p:num(l.p)||0}));
+  const tok=(f.devis&&f.devis.token)||rid();
+  const tot=devisTotal(lines);
+  const pub={no:devisNo(f),date:Date.now(),valid:30,client:f.name||"",company:f.company||"",tva:f.tva||"",addr:f.companyAddr||"",scooter:f.scooter||"",lines,total:tot,status:(f.devis&&f.devis.status)||"envoye"};
+  await setDoc(doc(pushDb,"devis",tok),pub);
+  await updateDoc(doc(col,f.id),{lastBy:me||"",devis:{token:tok,lines,total:tot,status:pub.status,sentAt:(f.devis&&f.devis.sentAt)||Date.now()}});
+  return tok;
+}
+document.addEventListener("input",ev=>{ const t=ev.target; if(!t.dataset) return;
+  if(t.dataset.dvl!=null) devisDraft[+t.dataset.dvl].l=t.value;
+  if(t.dataset.dvp!=null){ devisDraft[+t.dataset.dvp].p=t.value; const box=t.closest(".devis"); if(box){ const tot=devisTotal(devisDraft), ht=Math.round(tot/1.21*100)/100; box.querySelector(".dv-t").innerHTML=`HTVA ${eur(ht)} · TVA 21 % ${eur(Math.round((tot-ht)*100)/100)} · <b>Total TVAC ${eur(tot)}</b>`; } }
+});
+document.addEventListener("click",async ev=>{
+  const b=ev.target.closest&&ev.target.closest("[data-dv]"); if(!b) return; ev.stopPropagation();
+  const a=b.dataset.dv;
+  if(a==="rm"){ devisDraft.splice(+b.dataset.i,1); if(!devisDraft.length) devisDraft.push({l:"",p:""}); render(); return; }
+  const f=fiches.find(x=>x.id===(b.dataset.id||devisOpen)); if(!f) return;
+  if(a==="add"){ devisDraft.push({l:"",p:""}); render(); return; }
+  if(a==="close"){ devisOpen=null; render(); return; }
+  if(!devisDraft.some(l=>num(l.p))){ const m=$("dvMsg"); if(m) m.textContent="Mets au moins un prix avant d'envoyer."; return; }
+  // ouvrir la fenêtre tout de suite (sinon l'iPhone la bloque), puis enregistrer
+  const prenom=String(f.name||"").split(" ")[0];
+  let w=null; if(a==="wa"||a==="view") w=window.open("","_blank");
+  b.disabled=true;
+  try{
+    const tok=await devisSave(f), url=DEVIS_URL(tok);
+    const msg="Bonjour "+prenom+", voici votre devis "+devisNo(f)+" pour la réparation de votre "+(f.scooter||"trottinette")+" : "+url+" — Total "+eur(devisTotal(devisDraft))+" TVAC. Répondez simplement « OK » pour qu'on lance la réparation. "+SHOP.name;
+    if(a==="wa"){ const wa=f.phone?waNumber(f.phone):""; const u=wa?`https://wa.me/${wa}?text=${encodeURIComponent(msg)}`:`https://wa.me/?text=${encodeURIComponent(msg)}`; if(w) w.location=u; else location.href=u; }
+    else if(a==="view"){ if(w) w.location=url; }
+    else if(a==="mail"){ location.href=`mailto:${encodeURIComponent(f.mail||"")}?subject=${encodeURIComponent("Votre devis "+devisNo(f)+" – "+SHOP.name)}&body=${encodeURIComponent(msg)}`; }
+    else if(a==="ok"){
+      const tot=devisTotal(devisDraft);
+      await updateDoc(doc(col,f.id),{lastBy:me||"","devis.status":"accepte","devis.acceptedAt":Date.now(),price:String(tot)});
+      await updateDoc(doc(pushDb,"devis",f.devis&&f.devis.token||tok),{status:"accepte"}).catch(()=>{});
+      toast("✅ Devis accepté — prix de la fiche mis à "+eur(tot)); devisOpen=null; render();
+    }
+  }catch(e){ console.error(e); if(w) w.close(); const m=$("dvMsg"); if(m) m.textContent="Impossible d'enregistrer le devis. Vérifie la connexion."; }
+  b.disabled=false;
+},true);
 function pieceWait(f){
   const l=(typeof pieces!=="undefined"?pieces:[]).filter(p=>p.ficheId===f.id&&p.status!=="recu"); if(!l.length) return "";
   return `<div class="pwait">${l.map(p=>{ const d=Math.floor((Date.now()-(p.createdAt||Date.now()))/86400000); const late=d>=7;
@@ -928,7 +993,7 @@ function stepper(st){
 function initials(n){ const p=String(n||"?").trim().split(/\s+/).filter(Boolean); return ((p[0]||"?")[0]+((p[1]||"")[0]||"")).toUpperCase(); }
 function ago(ts){ if(!ts) return ""; const m=Math.round((Date.now()-ts)/60000); if(m<1) return "à l'instant"; if(m<60) return "il y a "+m+" min"; const h=Math.round(m/60); if(h<24) return "il y a "+h+" h"; const d=Math.round(h/24); return d===1?"hier":"il y a "+d+" jours"; }
 const AVIS_URL="https://search.google.com/local/writereview?placeid=ChIJJ_DVENHFw0cRQvExZDVxq94";
-const KEEP_ACTS=new Set(["pret","encours","rappele","termine","openpay","photos","del","nodel"]);
+const KEEP_ACTS=new Set(["pret","encours","rappele","termine","openpay","devis","photos","del","nodel"]);
 function tidyActions(root){
   root.querySelectorAll(".card .actions").forEach(box=>{
     if(box.querySelector(".more")) return;
@@ -964,6 +1029,7 @@ function cardHtml(f, withActions){
     }
     if(f.status==="termine"){ const am="Bonjour "+(String(f.name||"").split(" ")[0])+", merci d'être passé chez "+SHOP.name+" ! 🛴 Si vous êtes content de la réparation, un petit avis Google nous aiderait beaucoup : "+AVIS_URL+" Merci et bonne route !"; a+= wa ? `<a class="btn" data-keep="1" target="_blank" rel="noopener" href="https://wa.me/${wa}?text=${encodeURIComponent(am)}">⭐ Demander un avis</a>` : f.mail ? `<a class="btn" data-keep="1" href="mailto:${encodeURIComponent(f.mail)}?subject=${encodeURIComponent("Merci de votre visite chez "+SHOP.name)}&body=${encodeURIComponent(am)}">⭐ Demander un avis</a>` : `<a class="btn" data-keep="1" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(am)}">⭐ Demander un avis</a>`; }
     if(f.status==="termine") a+=`<button data-act="rappele" data-id="${f.id}">Rouvrir la fiche</button>`;
+    if(devisOpen!==f.id) a+=`<button data-act="devis" data-id="${f.id}">📄 ${f.devis?(f.devis.status==="accepte"?"Devis accepté":"Devis envoyé"):"Faire un devis"}</button>`;
     if(payOpen!==f.id){ const pr=num(f.price), due=pr!=null?pr-paidTotal(f):null; a+=`<button class="${due!=null&&due<=0.001&&paidTotal(f)>0?"":"primary "}paybtn" data-act="openpay" data-id="${f.id}">${due!=null&&due<=0.001&&paidTotal(f)>0?"💶 Paiements ✓":"💶 Encaisser"+(paidTotal(f)>0&&due>0?" le reste":"")}</button>`; }
     if(f.status==="encours"||f.status==="piece") a+=`<button data-act="pieceopen" data-id="${f.id}">Pièce à commander</button>`;
     if(f.warranty) a+=`<button data-act="waropen" data-id="${f.id}">${warOpen===f.id?"Fermer la demande garantie":"Demande garantie fournisseur"}</button>`;
@@ -1023,6 +1089,7 @@ function cardHtml(f, withActions){
       </label>
       ${warNote?`<p class="msg" role="status">${esc(warNote)}</p>`:""}
     </div>`:""}
+    ${withActions&&devisOpen===f.id?devisPanel(f):""}
     ${withActions&&payOpen===f.id?(()=>{ const l=PAYS(f), pr=num(f.price), paid=paidTotal(f), reste=pr!=null?Math.max(0,Math.round((pr-paid)*100)/100):null; return `<div class="pay paypanel">
       <div class="paysum">${pr!=null?`Prix ${eur(pr)} · `:""}Déjà payé ${eur(paid)}${reste!=null?` · <b>Reste ${eur(reste)}</b>`:""}</div>
       ${l.length?`<ul class="paylist">${l.map((p,i)=>`<li><span>${p.old?"":esc(new Date(p.at).toLocaleString("fr-BE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}))+" · "}${p.cash?"💵 "+eur(p.cash)+" cash":"💳 "+eur(p.card)+" carte"}${p.by?" · "+esc(who(p.by)):""}</span>${seeTotals?`<button class="small danger" data-act="paydel" data-i="${i}" data-id="${f.id}" aria-label="Supprimer ce paiement">✕</button>`:""}</li>`).join("")}</ul>`:""}
@@ -1227,6 +1294,10 @@ $("list").addEventListener("click", async ev=>{
     render(); return;
   }
   if(act==="closepay"){payOpen=null;render();return}
+  if(act==="devis"){ devisOpen=id; payOpen=null;
+    devisDraft=f.devis&&f.devis.lines?f.devis.lines.map(l=>({l:l.l,p:String(l.p).replace(".",",")})):String(f.work||"").split("\n").map(x=>x.replace(/^•\s*/,"").trim()).filter(Boolean).map((x,i,arr)=>({l:x,p:arr.length===1&&num(f.price)!=null?String(num(f.price)).replace(".",","):""}));
+    if(!devisDraft.length) devisDraft=[{l:"",p:""}];
+    render(); return; }
   if(act==="bon"){ openBon(f); return; }
   if(act==="photos"){
     photoNote="";

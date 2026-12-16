@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0c1410">
+<title>Devis – Bike Trott Store</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&family=Ubuntu:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef2ef;--ink:#0c1410;--muted:#5d6b62;--line:#e1e7e3;--accent:#00b31a;--card:#fff}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Ubuntu",system-ui,sans-serif;color:var(--ink);background:radial-gradient(1000px 480px at 50% -200px,#c9f3d2 0%,rgba(238,242,239,0) 65%),var(--bg);min-height:100vh}
+.wrap{max-width:520px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 20px) 16px 40px;display:flex;flex-direction:column;gap:16px}
+.top{display:flex;align-items:center;gap:12px}
+.top img{width:54px;height:54px;border-radius:14px;background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.08)}
+.brand{font-family:"Rajdhani",sans-serif;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--accent);font-size:13px}
+h1{font-family:"Rajdhani",sans-serif;font-size:26px;margin:0;line-height:1.1}
+.hero{background:linear-gradient(135deg,#0c1410 0%,#123a1d 100%);color:#eef4ef;border-radius:22px;padding:22px 20px;box-shadow:0 16px 36px rgba(12,40,20,.25)}
+.hero small{color:#9fd9ad;font-size:14px}
+.hero .st{font-family:"Rajdhani",sans-serif;font-size:34px;font-weight:700;margin:6px 0 4px;line-height:1.05}
+.hero .sc{color:#cfe3d5;font-size:15px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 1px 2px rgba(12,20,16,.05),0 8px 24px rgba(12,20,16,.07)}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:0}
+.steps li{display:grid;grid-template-columns:28px 1fr;gap:12px;position:relative;padding-bottom:18px}
+.steps li:last-child{padding-bottom:0}
+.steps li::before{content:"";position:absolute;left:13px;top:26px;bottom:0;width:2px;background:var(--line)}
+.steps li:last-child::before{display:none}
+.dot{width:28px;height:28px;border-radius:50%;border:2px solid var(--line);background:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;z-index:1}
+.done .dot{background:var(--accent);border-color:var(--accent);color:#fff}
+.done::before{background:var(--accent)!important}
+.now .dot{background:#fff;border-color:var(--accent);box-shadow:0 0 0 5px rgba(0,179,26,.15)}
+.now .dot::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--accent);animation:p 1.4s infinite}
+@keyframes p{50%{opacity:.35}}
+.steps b{display:block;font-size:16px}.steps span{color:var(--muted);font-size:13.5px}
+.li-todo b{color:var(--muted);font-weight:500}
+.work{white-space:pre-wrap;font-size:15px}
+.lbl{font-size:13px;color:var(--muted);margin:0 0 6px}
+.shop{display:flex;flex-direction:column;gap:6px;font-size:15px}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.btn{flex:1;text-align:center;text-decoration:none;font-weight:700;border-radius:999px;padding:12px 14px;border:1.5px solid var(--line);color:var(--ink);background:#fff}
+.btn.wa{background:var(--accent);border-color:var(--accent);color:#fff}
+.msg{text-align:center;color:var(--muted);padding:30px 10px}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#9fd9ad}.live::before{content:"";width:7px;height:7px;border-radius:50%;background:#3df05a;animation:p 1.4s infinite}
+.doc{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px 20px;box-shadow:0 8px 24px rgba(12,20,16,.07);display:flex;flex-direction:column;gap:14px}
+.dh{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.dh small{color:var(--muted)}
+.dn{font-family:"Rajdhani",sans-serif;font-size:28px;font-weight:700;line-height:1}
+.cli{background:var(--bg);border-radius:12px;padding:12px;font-size:14.5px;display:flex;flex-direction:column;gap:2px}
+table{width:100%;border-collapse:collapse;font-size:15px}td{padding:10px 0;border-bottom:1px solid var(--line);vertical-align:top}td.p{text-align:right;white-space:nowrap;padding-left:12px}
+.tot{display:flex;flex-direction:column;gap:4px;align-items:flex-end;font-size:15px}.tot b{font-size:20px}
+.ok{background:#e2f8e6;color:#00861a;font-weight:700;border-radius:999px;padding:6px 12px;align-self:flex-start}
+.small{font-size:12.5px;color:var(--muted)}
+@media print{body{background:#fff}.no-print{display:none!important}.doc{box-shadow:none;border:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><img src="logo.png" alt="Bike Trott Store"><div><div class="brand">Bike Trott Store</div><h1>Devis</h1></div></div>
+  <div id="out"><p class="msg">Chargement…</p></div>
+  <div class="card shop no-print">
+    <p class="lbl">Une question sur ce devis ?</p>
+    <div class="btns">
+      <a class="btn wa" id="waOk" href="https://wa.me/32487917696" target="_blank" rel="noopener">✅ J'accepte (WhatsApp)</a>
+      <a class="btn" href="tel:+3228527178">Appeler</a>
+      <button class="btn" onclick="window.print()">Enregistrer en PDF</button>
+    </div>
+  </div>
+</div>
+<script>
+const KEY="AIzaSyDOieMul7rE31bjbZTeG4WyvCBFW3-wGNw", PROJ="biketrottstore2212";
+const id=(new URLSearchParams(location.search).get("id")||"").replace(/[^a-z0-9]/gi,"");
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const eur=v=>Number(v||0).toLocaleString("fr-BE",{style:"currency",currency:"EUR"});
+function val(v){ if(!v) return null; if("stringValue" in v) return v.stringValue; if("integerValue" in v) return Number(v.integerValue); if("doubleValue" in v) return v.doubleValue; if("arrayValue" in v) return (v.arrayValue.values||[]).map(val); if("mapValue" in v){ const o={}; for(const [k,x] of Object.entries(v.mapValue.fields||{})) o[k]=val(x); return o; } return null; }
+(async()=>{
+  const out=document.getElementById("out");
+  if(!id){ out.innerHTML='<p class="msg">Lien incomplet.</p>'; return; }
+  try{
+    const r=await fetch(`https://firestore.googleapis.com/v1/projects/${PROJ}/databases/(default)/documents/devis/${id}?key=${KEY}`,{cache:"no-store"});
+    if(!r.ok){ out.innerHTML='<p class="msg">Ce devis n\'existe plus. Contactez-nous sur WhatsApp.</p>'; return; }
+    const F=(await r.json()).fields||{}, g=k=>val(F[k]);
+    const lines=g("lines")||[], tot=g("total")||0, ht=Math.round(tot/1.21*100)/100, d=new Date(g("date")||Date.now()), v=new Date(d.getTime()+(g("valid")||30)*86400000);
+    document.title="Devis "+g("no")+" – Bike Trott Store";
+    out.innerHTML=`<div class="doc">
+      <div class="dh"><div><div class="dn">${esc(g("no"))}</div><small>du ${d.toLocaleDateString("fr-BE")} · valable jusqu'au ${v.toLocaleDateString("fr-BE")}</small></div>${g("status")==="accepte"?'<span class="ok">✓ Devis accepté</span>':""}</div>
+      <div class="cli"><b>${esc(g("company")||g("client"))}</b>${g("company")&&g("client")?`<span>${esc(g("client"))}</span>`:""}${g("tva")?`<span>TVA ${esc(g("tva"))}</span>`:""}${g("addr")?`<span>${esc(g("addr"))}</span>`:""}${g("scooter")?`<span>Trottinette : ${esc(g("scooter"))}</span>`:""}</div>
+      <table>${lines.map(l=>`<tr><td>${esc(l.l||"")}</td><td class="p">${eur(l.p)}</td></tr>`).join("")}</table>
+      <div class="tot"><span>Total HTVA ${eur(ht)}</span><span>TVA 21 % ${eur(Math.round((tot-ht)*100)/100)}</span><b>Total TVAC ${eur(tot)}</b></div>
+      <p class="small">Bike Trott Store — Chaussée d'Alsemberg 144, 1060 Saint-Gilles · 02 852 71 78 · info@biketrottstore.com · Mardi – samedi, 12h00 – 20h00.<br>Prix TVA comprise. Une pièce supplémentaire découverte pendant la réparation fera l'objet d'un accord préalable.</p>
+    </div>`;
+    document.getElementById("waOk").href="https://wa.me/32487917696?text="+encodeURIComponent("Bonjour, j'accepte le devis "+g("no")+" ("+eur(tot)+"). Merci de lancer la réparation.");
+  }catch(e){ out.innerHTML='<p class="msg">Pas de connexion. Réessayez.</p>'; }
+})();
+</script>
+</body>
+</html>
