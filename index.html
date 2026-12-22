@@ -407,6 +407,17 @@ button.cl{all:unset;cursor:pointer;color:inherit;font:inherit;text-decoration:un
 .payask b{font-size:16px}.payask span{font-size:14px}
 .toast.err{border-left-color:var(--warn)}
 /* ===== Stock ===== */
+.sellbtn{display:flex;align-items:center;justify-content:center;padding:13px;font-weight:700;font-size:15px;border-radius:14px;border:2px solid var(--accent)!important;text-align:center}
+.iabtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.iabtns .btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:12px 8px;font-weight:700;font-size:15px;text-align:center;border-radius:14px}
+.iabtns small{font-weight:500;font-size:12px;color:var(--muted)}
+.iarev{border:2px solid var(--accent);border-radius:16px;padding:14px;background:var(--surface);display:flex;flex-direction:column;gap:10px;box-shadow:var(--shadow)}
+.ial{display:grid;grid-template-columns:52px 1fr 64px 36px;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding-bottom:10px}
+.ial img,.ial .ph{width:52px;height:52px;border-radius:10px;object-fit:cover;background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:22px}
+.ial input,.ial select{padding:8px;font-size:14px;width:100%}
+.ial .nm{display:flex;flex-direction:column;gap:4px;min-width:0}
+.ial .x{width:36px;height:36px;padding:0;border-radius:10px;color:var(--warn)}
+.ial .tag{font-size:12px;font-weight:600}.ial .tag.ok{color:var(--accent-text)}.ial .tag.new{color:var(--piece)}.ial .tag.doute{color:var(--warn)}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:5px;box-shadow:var(--shadow)}
 .seg button{border:0;border-radius:12px;padding:11px 6px;font-weight:700;font-size:15px;background:transparent;display:flex;align-items:center;justify-content:center;gap:6px}
 .seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent-text)}
@@ -609,6 +620,12 @@ document.addEventListener('DOMContentLoaded',function(){set(h.classList.contains
       </div>
       <div id="s-wrap" style="display:flex;flex-direction:column;gap:16px">
         <button type="button" class="primary scanbig" id="s-scan">📷 Scanner un produit</button>
+        <span class="btn file-btn sellbtn" role="button">💶 Vente au comptoir : photo de la pièce vendue<input id="ia-vente" type="file" accept="image/*" capture="environment" aria-label="Photo de la pièce vendue"></span>
+        <div class="iabtns">
+          <span class="btn file-btn" role="button">🤖 Photos → IA<small>l'IA reconnaît les pièces</small><input id="ia-photos" type="file" accept="image/*" multiple aria-label="Photos de pièces à reconnaître par l'IA"></span>
+          <span class="btn file-btn" role="button">📄 Bon de livraison<small>photo ou PDF du fournisseur</small><input id="ia-bon" type="file" accept="image/*,application/pdf" multiple aria-label="Bon de livraison du fournisseur"></span>
+        </div>
+        <div id="ia-review"></div>
         <div id="s-result"></div>
         <label class="search" for="s-q"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="s-q" type="search" placeholder="Chercher un article ou un code…" aria-label="Chercher dans le stock"></label>
         <details class="newbox" id="s-box"><summary class="newbtn small-new"><span aria-hidden="true">＋</span> <span id="s-sum">Nouvel article</span></summary>
@@ -1280,7 +1297,7 @@ function renderStock(){
       const of=openFiches();
       r=`<div class="sres"><div class="r" style="display:flex;justify-content:space-between;gap:10px;align-items:center"><div><div class="nm" style="font-weight:700;font-size:17px">${esc(it.name)}</div><div class="cd" style="font-size:12px;color:var(--muted)">${esc(it.code||"")}${it.place?" · 📍 "+esc(it.place):""}</div></div><div style="font-family:var(--title);font-size:28px;font-weight:700">${it.qty}<small style="font-size:13px;font-weight:500"> en stock</small></div></div>
         <div class="row"><label>Quantité<input id="sr-n" type="number" min="1" inputmode="numeric" value="1"></label></div>
-        <div class="wrap"><button class="ready" data-sact="in" data-id="${it.id}">📥 Entrée (reçu)</button><button data-sact="out" data-id="${it.id}">📤 Sortie</button></div>
+        <div class="wrap"><button class="primary" data-sact="out" data-id="${it.id}">💶 Vendu / sorti du stock</button><button class="ready" data-sact="in" data-id="${it.id}">📥 Entrée (reçu)</button></div>
         ${of.length?`<label>Utiliser pour une réparation<select id="sr-f"><option value="">— choisir la fiche —</option>${of.map(f=>`<option value="${f.id}">${esc((f.name||f.phone||"Client")+" · "+(f.scooter||"")+" · "+ficheNo(f))}</option>`).join("")}</select></label><div class="wrap"><button class="primary" data-sact="usef" data-id="${it.id}">🔧 Utiliser pour cette fiche</button></div>`:""}
         ${sNote?`<p class="msg">${esc(sNote)}</p>`:""}
         <div class="wrap"><button data-sact="close">Fermer</button><button data-sact="again">📷 Scanner un autre</button></div></div>`;
@@ -1337,7 +1354,7 @@ $("s-wrap").addEventListener("click",async ev=>{
     if(a==="plus"){ await moveStock(it,1); return; }
     if(a==="minus"){ if(it.qty<=0) return; await moveStock(it,-1); return; }
     if(a==="in"){ b.disabled=true; await moveStock(it,n); sNote="📥 +"+n+" ajouté"+(n>1?"s":"")+" au stock."; renderStock(); return; }
-    if(a==="out"){ if(n>it.qty){ sNote="Il n'y en a que "+it.qty+" en stock."; renderStock(); return; } b.disabled=true; await moveStock(it,-n); sNote="📤 "+n+" sorti"+(n>1?"s":"")+" du stock."; renderStock(); return; }
+    if(a==="out"){ if(n>it.qty){ sNote="Il n'y en a que "+it.qty+" en stock."; renderStock(); return; } b.disabled=true; await moveStock(it,-n); sNote="💶 "+n+" × « "+it.name+" » retiré"+(n>1?"s":"")+" du stock. Il en reste "+(it.qty-n)+"."; renderStock(); return; }
     if(a==="usef"){ const fid=($("sr-f")||{}).value; if(!fid){ sNote="Choisis d'abord la fiche du client."; renderStock(); return; } await useForFiche(it,fid,n); renderStock(); return; }
     if(a==="order"){ b.disabled=true; await addDoc(col,{kind:"piece",name:it.name,qty:Math.max(1,(it.min||1)*2-it.qty),supplier:it.supplier||"",urgent:it.qty===0,ficheId:"",stockId:it.id,note:"stock",status:"acommander",createdAt:Date.now(),createdBy:me||""}); toast("🛒 « "+it.name+" » ajouté à la liste à commander","new"); return; }
     if(a==="label"){ printLabels([it]); return; }
@@ -1420,6 +1437,93 @@ function goStock(){
   sView="stock"; $("p-seg").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.s==="stock")); $("s-wrap").hidden=false; $("c-wrap").hidden=true;
   window.scrollTo({top:0,behavior:"smooth"});
 }
+
+// ---------- IA : photos et bons de livraison ----------
+let iaLines=null, iaThumbs=[], iaBusy=false, iaFn=null, iaMode="photos";
+function fileB64(f){ return new Promise((ok,ko)=>{ const r=new FileReader(); r.onload=()=>ok(String(r.result)); r.onerror=ko; r.readAsDataURL(f); }); }
+function iaStockOpts(sel){ return `<option value="">➕ Nouvel article</option>`+stock.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),"fr")).map(it=>`<option value="${it.id}"${it.id===sel?" selected":""}>${esc(it.name)} (${it.qty})</option>`).join(""); }
+function renderIa(){
+  const box=$("ia-review"); if(!box) return;
+  if(iaBusy){ box.innerHTML=`<div class="iarev"><b>🤖 L'IA regarde ${iaMode==="bon"?"le bon de livraison":iaMode==="vente"?"la pièce vendue":"tes photos"}…</b><p class="hint">${esc(iaBusy===true?"Ça prend quelques secondes.":iaBusy)}</p></div>`; return; }
+  if(!iaLines){ box.innerHTML=""; return; }
+  if(!iaLines.length){ box.innerHTML=`<div class="iarev"><b>🤖 L'IA n'a rien reconnu.</b><p class="hint">Reprends la photo de plus près, avec l'étiquette ou la taille bien visible.</p><div class="wrap"><button data-ia="cancel">Fermer</button></div></div>`; return; }
+  if(iaMode==="vente"){
+    box.innerHTML=`<div class="iarev"><b>🤖 C'est bien ça ?</b>
+    ${iaLines.map((l,i)=>{ const th=(l.photos||[]).map(n=>iaThumbs[n]).find(Boolean)||iaThumbs[0]; const it=l.stockId&&stock.find(x=>x.id===l.stockId);
+      return `<div class="ial">${th?`<img src="${th}" alt="">`:`<span class="ph">📦</span>`}
+        <div class="nm"><b>${esc(it?it.name:l.nom)}</b><select data-il="stockId" data-i="${i}" aria-label="Article du stock">${iaStockOpts(l.stockId).replace("➕ Nouvel article","— pas dans le stock, choisis —")}</select>${it?`<span class="tag ok">${it.qty} en stock</span>`:`<span class="tag doute">Pas trouvé dans ton stock : choisis l'article ci-dessus</span>`}</div>
+        <input data-il="quantite" data-i="${i}" type="number" min="1" inputmode="numeric" value="${l.quantite}" aria-label="Quantité vendue">
+        <button class="x" data-ia="rm" data-i="${i}" aria-label="Supprimer cette ligne">✕</button></div>`; }).join("")}
+    <div class="wrap"><button class="primary" data-ia="sell">💶 Oui, retirer du stock</button><button data-ia="cancel">Non, annuler</button></div></div>`;
+    return;
+  }
+  box.innerHTML=`<div class="iarev"><b>🤖 Vérifie la liste, puis ajoute au stock</b><p class="hint">Corrige le nom ou la quantité si besoin, et supprime avec ✕ ce qui ne va pas.</p>
+    ${iaLines.map((l,i)=>{ const th=(l.photos||[]).map(n=>iaThumbs[n]).find(Boolean);
+      const tag=l.stockId?`<span class="tag ok">✔ déjà en stock : +${l.quantite}</span>`:`<span class="tag new">nouvel article</span>`;
+      return `<div class="ial">${th?`<img src="${th}" alt="">`:`<span class="ph">${iaMode==="bon"?"📄":"📦"}</span>`}
+        <div class="nm"><input data-il="nom" data-i="${i}" value="${esc(l.nom)}" aria-label="Nom de l'article"><select data-il="stockId" data-i="${i}" aria-label="Article du stock">${iaStockOpts(l.stockId)}</select>${tag}${l.sur==="non"?` <span class="tag doute">⚠️ pas sûr</span>`:""}</div>
+        <input data-il="quantite" data-i="${i}" type="number" min="1" inputmode="numeric" value="${l.quantite}" aria-label="Quantité">
+        <button class="x" data-ia="rm" data-i="${i}" aria-label="Supprimer cette ligne">✕</button></div>`; }).join("")}
+    <div class="wrap"><button class="primary" data-ia="ok">✅ Tout ajouter au stock (${iaLines.reduce((t,l)=>t+l.quantite,0)})</button><button data-ia="cancel">Annuler</button></div></div>`;
+}
+async function iaRun(files,mode){
+  if(!files.length) return;
+  iaMode=mode; iaLines=null; iaThumbs=[]; iaBusy=true; sFound=null; sNote=""; renderStock(); renderIa();
+  $("ia-review").scrollIntoView({behavior:"smooth",block:"start"});
+  try{
+    if(!iaFn) iaFn=httpsCallable(getFunctions(pushApp,"europe-west1"),"iaStock",{timeout:150000});
+    const items=[];
+    for(const f of [...files].slice(0,40)){
+      if(f.type==="application/pdf"){ if(f.size>7e6){ toast("PDF trop lourd (max 7 Mo) : "+f.name,"err"); continue; } items.push({mime:"application/pdf",data:(await fileB64(f)).split(",")[1],th:""}); }
+      else { try{ const d=await compress(f); items.push({mime:"image/jpeg",data:d.split(",")[1],th:d}); }catch(e){} }
+    }
+    if(!items.length){ iaBusy=false; iaLines=[]; renderIa(); return; }
+    iaThumbs=items.map(x=>x.th);
+    const per=mode==="bon"?4:8, all=[];
+    for(let k=0;k<items.length;k+=per){
+      if(items.length>per){ iaBusy="Lot "+(k/per+1)+" sur "+Math.ceil(items.length/per)+"…"; renderIa(); }
+      const r=await iaFn({mode:mode==="bon"?"bon":"photos",files:items.slice(k,k+per).map(x=>({mime:x.mime,data:x.data}))});
+      for(const a of (r.data&&r.data.articles)||[]) all.push({...a,photos:(a.photos||[]).map(n=>n+k)});
+    }
+    // regrouper les doublons entre lots
+    const merged=[];
+    for(const a of all){ const m=merged.find(x=>(a.stockId&&x.stockId===a.stockId)||(!a.stockId&&!x.stockId&&nrm(x.nom)===nrm(a.nom))); if(m){ m.quantite+=a.quantite; m.photos=m.photos.concat(a.photos); } else merged.push(a); }
+    iaLines=merged;
+  }catch(e){ console.error(e); iaLines=null; toast(e&&e.code==="functions/permission-denied"?"IA réservée à l'équipe.":"L'IA n'a pas répondu. Vérifie la connexion et réessaie.","err"); }
+  iaBusy=false; renderIa();
+}
+$("ia-photos").addEventListener("change",ev=>{ const f=[...ev.target.files]; ev.target.value=""; iaRun(f,"photos"); });
+$("ia-vente").addEventListener("change",ev=>{ const f=[...ev.target.files]; ev.target.value=""; iaRun(f,"vente"); });
+$("ia-bon").addEventListener("change",ev=>{ const f=[...ev.target.files]; ev.target.value=""; iaRun(f,"bon"); });
+$("ia-review").addEventListener("input",ev=>{ const el=ev.target.closest("[data-il]"); if(!el||!iaLines) return; const l=iaLines[+el.dataset.i]; if(!l) return;
+  if(el.dataset.il==="quantite") l.quantite=Math.max(1,parseInt(el.value,10)||1); else if(el.dataset.il==="nom") l.nom=el.value; });
+$("ia-review").addEventListener("change",ev=>{ const el=ev.target.closest("select[data-il]"); if(!el||!iaLines) return; iaLines[+el.dataset.i].stockId=el.value; renderIa(); });
+$("ia-review").addEventListener("click",async ev=>{
+  const b=ev.target.closest("button[data-ia]"); if(!b) return;
+  if(b.dataset.ia==="cancel"){ iaLines=null; renderIa(); return; }
+  if(b.dataset.ia==="rm"){ iaLines.splice(+b.dataset.i,1); renderIa(); return; }
+  if(b.dataset.ia==="sell"){
+    const ok=iaLines.filter(l=>l.stockId&&stock.find(x=>x.id===l.stockId));
+    if(!ok.length){ toast("Choisis d'abord l'article dans la liste.","err"); return; }
+    b.disabled=true;
+    try{ for(const l of ok){ const it=stock.find(x=>x.id===l.stockId); const n=Math.min(l.quantite,it.qty); if(n>0){ await moveStock(it,-n,{lastSale:Date.now()}); toast("💶 "+n+" × "+it.name+" retiré du stock · reste "+(it.qty-n),"new"); } else toast("« "+it.name+" » est déjà à 0 en stock.","err"); }
+      iaLines=null; renderIa(); }catch(e){ console.error(e); toast("Ça n'a pas marché, vérifie la connexion.","err"); b.disabled=false; }
+    return;
+  }
+  if(b.dataset.ia==="ok"){
+    b.disabled=true; let plus=0, neufs=0;
+    try{
+      for(const l of iaLines){
+        const nom=String(l.nom||"").trim(); if(!nom) continue;
+        const it=l.stockId&&stock.find(x=>x.id===l.stockId);
+        if(it){ await moveStock(it,l.quantite,!it.code&&l.code&&!findCode(l.code)?{code:normCode(l.code)}:{}); plus+=l.quantite; }
+        else { const code=l.code&&!findCode(l.code)?normCode(l.code):""; await addDoc(col,{kind:"stock",name:nom,code,qty:l.quantite,min:0,place:"",supplier:"",price:null,...(l.prix&&iaMode==="bon"?{cost:l.prix}:{}),createdAt:Date.now(),createdBy:me||""}); neufs++; plus+=l.quantite; }
+      }
+      toast("✅ "+plus+" pièce"+(plus>1?"s":"")+" ajoutée"+(plus>1?"s":"")+" au stock"+(neufs?" · "+neufs+" nouvel"+(neufs>1?"s":"")+" article"+(neufs>1?"s":""):""),"new");
+      iaLines=null; renderIa();
+    }catch(e){ console.error(e); toast("Ça n'a pas marché, vérifie la connexion.","err"); b.disabled=false; }
+  }
+});
 // ===================== FIN STOCK =====================
 
 function render(){
