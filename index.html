@@ -407,6 +407,10 @@ button.cl{all:unset;cursor:pointer;color:inherit;font:inherit;text-decoration:un
 .payask b{font-size:16px}.payask span{font-size:14px}
 .toast.err{border-left-color:var(--warn)}
 /* ===== Stock ===== */
+.sth{flex:none;width:58px;height:58px;padding:0;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#fff;display:flex;align-items:center;justify-content:center}
+.sth img{width:100%;height:100%;object-fit:contain;display:block}
+.sth.none{background:var(--bg);font-size:22px;color:var(--muted)}
+.stk .r{align-items:center}
 .sellbtn{display:flex;align-items:center;justify-content:center;padding:13px;font-weight:700;font-size:15px;border-radius:14px;border:2px solid var(--accent)!important;text-align:center}
 .iabtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .iabtns .btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:12px 8px;font-weight:700;font-size:15px;text-align:center;border-radius:14px}
@@ -655,6 +659,7 @@ document.addEventListener('DOMContentLoaded',function(){set(h.classList.contains
         </form>
         </details>
         <div class="list" id="s-list"></div>
+        <input id="s-photo" type="file" accept="image/*" capture="environment" hidden>
       </div>
       <div id="c-wrap" hidden style="display:flex;flex-direction:column;gap:16px">
       <form class="panel" id="p-form" autocomplete="off">
@@ -1263,21 +1268,28 @@ function renderPieces(){
 
 // ======================= STOCK =======================
 let payAsk=null;
+let stockPh={}, stockPhLoaded=false, photoFor=null;
 let stock=[], sView="stock", sEdit=null, sConfirmDel=null, sFound=null, sNote="", scanCtx=null, scanner=null, scanBusy=false;
 const isLow = it => it.min>0&&it.qty<=it.min;
 const normCode = c => String(c||"").replace(/\s+/g,"").toUpperCase();
 const nrm = t => String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
 function findCode(c){ c=normCode(c); return c?stock.find(it=>normCode(it.code)===c):null; }
 function newCode(){ let c; do{ c="BTS"+String(Math.floor(100000+Math.random()*900000)); }while(findCode(c)); return c; }
+function phOf(it){ return stockPh[it.id]||(it.img||""); }
+function bigOf(it){ return stockPh[it.id]||(it.img?it.img.replace(/width=\d+/,"width=1200"):""); }
+function thumbHtml(it){ const src=phOf(it); return src?`<button type="button" class="sth" data-sact="zoom" data-id="${it.id}" aria-label="Voir la photo en grand"><img src="${esc(src)}" alt="" loading="lazy"></button>`:`<button type="button" class="sth none" data-sact="photo" data-id="${it.id}" aria-label="Ajouter une photo">📷</button>`; }
+async function loadStockPh(){ if(stockPhLoaded||!photosCol) return; stockPhLoaded=true;
+  try{ const sn=await getDocs(query(photosCol,where("kind","==","stockimg"))); sn.docs.forEach(d=>{ const x=d.data(); if(x.stockId&&x.data) stockPh[x.stockId]=x.data; }); renderStock(); }catch(e){ console.error(e); stockPhLoaded=false; } }
 function stockRow(it){
   const conf=sConfirmDel===it.id;
   return `<div class="stk${isLow(it)?" low":""}">
-    <div class="r"><div style="min-width:0"><div class="nm">${esc(it.name)}</div>
+    <div class="r">${thumbHtml(it)}<div style="min-width:0;flex:1"><div class="nm">${esc(it.name)}</div>
       <div class="cd">${esc(it.code||(it.ref?"Réf. "+it.ref:""))}${it.place?" · 📍 "+esc(it.place):""}${it.supplier?" · "+esc(it.supplier):""}${num(it.price)!=null?" · "+esc(eur(it.price)):""}</div></div>
       <div class="qtyb"><button data-sact="minus" data-id="${it.id}" aria-label="Enlever 1">−</button><b>${it.qty}</b><button data-sact="plus" data-id="${it.id}" aria-label="Ajouter 1">＋</button></div></div>
     ${isLow(it)?`<div class="meta" style="color:var(--warn);font-weight:600">⚠️ Stock bas (alerte à ${it.min})${pieces.some(p=>p.stockId===it.id&&p.status!=="recu")?" · déjà dans « À commander »":""}</div>`:""}
     <div class="wrap">
       ${isLow(it)&&!pieces.some(p=>p.stockId===it.id&&p.status!=="recu")?`<button class="primary" data-sact="order" data-id="${it.id}">🛒 À commander</button>`:""}
+      <button data-sact="photo" data-id="${it.id}">📷 ${stockPh[it.id]?"Changer la photo":"Ma photo"}</button>
       <button data-sact="edit" data-id="${it.id}">Modifier</button>
       ${conf?`<button class="danger" data-sact="del" data-id="${it.id}">Confirmer</button><button data-sact="nodel" data-id="${it.id}">Garder</button>`:`<button class="danger" data-sact="askdel" data-id="${it.id}">Supprimer</button>`}
     </div></div>`;
@@ -1287,6 +1299,7 @@ function notPaid(f){ if(f.warranty) return false; const d=dueOf(f); return d!=nu
 function askPay(f,mode){ payAsk={id:f.id,mode}; payOpen=f.id; devisOpen=null; const d=dueOf(f); payDraft={amt:d!=null&&d>0?String(d).replace(".",","):""}; render(); setTimeout(()=>{ const el=document.querySelector(".payask"); if(el) el.scrollIntoView({behavior:"smooth",block:"center"}); },80); if(navigator.vibrate) navigator.vibrate(15); }
 function openFiches(){ return fiches.filter(f=>f.status==="encours"||f.status==="piece"); }
 function renderStock(){
+  if(view==="pieces"&&!stockPhLoaded) loadStockPh();
   const low=stock.filter(isLow);
   $("n-low").textContent=low.length; $("n-low").hidden=!low.length;
   // résultat du dernier scan
@@ -1295,7 +1308,7 @@ function renderStock(){
     const it=stock.find(x=>x.id===sFound);
     if(it){
       const of=openFiches();
-      r=`<div class="sres"><div class="r" style="display:flex;justify-content:space-between;gap:10px;align-items:center"><div><div class="nm" style="font-weight:700;font-size:17px">${esc(it.name)}</div><div class="cd" style="font-size:12px;color:var(--muted)">${esc(it.code||"")}${it.place?" · 📍 "+esc(it.place):""}</div></div><div style="font-family:var(--title);font-size:28px;font-weight:700">${it.qty}<small style="font-size:13px;font-weight:500"> en stock</small></div></div>
+      r=`<div class="sres"><div class="r" style="display:flex;justify-content:space-between;gap:10px;align-items:center">${thumbHtml(it)}<div style="flex:1;min-width:0"><div class="nm" style="font-weight:700;font-size:17px">${esc(it.name)}</div><div class="cd" style="font-size:12px;color:var(--muted)">${esc(it.code||"")}${it.place?" · 📍 "+esc(it.place):""}</div></div><div style="font-family:var(--title);font-size:28px;font-weight:700">${it.qty}<small style="font-size:13px;font-weight:500"> en stock</small></div></div>
         <div class="row"><label>Quantité<input id="sr-n" type="number" min="1" inputmode="numeric" value="1"></label></div>
         <div class="wrap"><button class="primary" data-sact="out" data-id="${it.id}">💶 Vendu / sorti du stock</button><button class="ready" data-sact="in" data-id="${it.id}">📥 Entrée (reçu)</button></div>
         ${of.length?`<label>Utiliser pour une réparation<select id="sr-f"><option value="">— choisir la fiche —</option>${of.map(f=>`<option value="${f.id}">${esc((f.name||f.phone||"Client")+" · "+(f.scooter||"")+" · "+ficheNo(f))}</option>`).join("")}</select></label><div class="wrap"><button class="primary" data-sact="usef" data-id="${it.id}">🔧 Utiliser pour cette fiche</button></div>`:""}
@@ -1359,6 +1372,8 @@ $("s-wrap").addEventListener("click",async ev=>{
     if(a==="order"){ b.disabled=true; await addDoc(col,{kind:"piece",name:it.name,qty:Math.max(1,(it.min||1)*2-it.qty),supplier:it.supplier||"",urgent:it.qty===0,ficheId:"",stockId:it.id,note:"stock",status:"acommander",createdAt:Date.now(),createdBy:me||""}); toast("🛒 « "+it.name+" » ajouté à la liste à commander","new"); return; }
     if(a==="label"){ printLabels([it]); return; }
     if(a==="edit"){ sEdit=it.id; $("s-name").value=it.name||""; $("s-code").value=it.code||""; $("s-qty").value=it.qty; $("s-min").value=it.min; $("s-place").value=it.place||""; $("s-sup").value=it.supplier||""; $("s-price").value=num(it.price)!=null?String(num(it.price)).replace(".",","):""; $("s-title").textContent="Modifier l'article"; $("s-save").textContent="Enregistrer"; $("s-cancel").hidden=false; $("s-box").open=true; $("s-name").focus(); return; }
+    if(a==="zoom"){ const b2=bigOf(it); if(b2) lbOpen([b2],0); return; }
+    if(a==="photo"){ photoFor=it.id; $("s-photo").click(); return; }
     if(a==="askdel"){ sConfirmDel=it.id; renderStock(); return; }
     if(a==="nodel"){ sConfirmDel=null; renderStock(); return; }
     if(a==="del"){ sConfirmDel=null; if(sFound===it.id) sFound=null; await deleteDoc(doc(col,it.id)); return; }
@@ -1438,6 +1453,15 @@ function goStock(){
   window.scrollTo({top:0,behavior:"smooth"});
 }
 
+$("s-photo").addEventListener("change",async ev=>{
+  const f=ev.target.files[0], id=photoFor; ev.target.value=""; if(!f||!id) return;
+  try{ const data=await compress(f);
+    const old=await getDocs(query(photosCol,where("stockId","==",id)));
+    for(const d of old.docs) await deleteDoc(doc(photosCol,d.id));
+    await addDoc(photosCol,{kind:"stockimg",stockId:id,data,createdAt:Date.now(),createdBy:me||""});
+    stockPh[id]=data; renderStock(); toast("📷 Photo ajoutée","new");
+  }catch(e){ console.error(e); toast("La photo n'a pas pu être enregistrée.","err"); }
+});
 // ---------- IA : photos et bons de livraison ----------
 let iaLines=null, iaThumbs=[], iaBusy=false, iaFn=null, iaMode="photos";
 function fileB64(f){ return new Promise((ok,ko)=>{ const r=new FileReader(); r.onload=()=>ok(String(r.result)); r.onerror=ko; r.readAsDataURL(f); }); }
@@ -1643,7 +1667,7 @@ $("tabs").addEventListener("click",ev=>{const b=ev.target.closest("button");if(!
 $("nav").addEventListener("click",ev=>{
   const b=ev.target.closest("button"); if(!b) return; view=b.dataset.v;
   $("nav").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));
-  $("v-atelier").hidden=view!=="atelier"; $("v-cahier").hidden=view!=="cahier"; $("v-pieces").hidden=view!=="pieces"; $("v-occ").hidden=view!=="occasions"; $("v-act").hidden=view!=="activite"; if(view==="activite") actSub();
+  $("v-atelier").hidden=view!=="atelier"; $("v-cahier").hidden=view!=="cahier"; $("v-pieces").hidden=view!=="pieces"; $("v-occ").hidden=view!=="occasions"; $("v-act").hidden=view!=="activite"; if(view==="activite") actSub(); if(view==="pieces") loadStockPh();
 });
 $("w-prev").onclick=()=>{weekOffset--;render()};
 $("w-next").onclick=()=>{weekOffset++;render()};
