@@ -1264,7 +1264,7 @@ function renderPieces(){
 // ======================= STOCK =======================
 let payAsk=null;
 let stock=[], sView="stock", sEdit=null, sConfirmDel=null, sFound=null, sNote="", scanCtx=null, scanner=null, scanBusy=false;
-const isLow = it => it.qty<=it.min;
+const isLow = it => it.min>0&&it.qty<=it.min;
 const normCode = c => String(c||"").replace(/\s+/g,"").toUpperCase();
 const nrm = t => String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
 function findCode(c){ c=normCode(c); return c?stock.find(it=>normCode(it.code)===c):null; }
@@ -1273,7 +1273,7 @@ function stockRow(it){
   const conf=sConfirmDel===it.id;
   return `<div class="stk${isLow(it)?" low":""}">
     <div class="r"><div style="min-width:0"><div class="nm">${esc(it.name)}</div>
-      <div class="cd">${esc(it.code||"")}${it.place?" · 📍 "+esc(it.place):""}${it.supplier?" · "+esc(it.supplier):""}${num(it.price)!=null?" · "+esc(eur(it.price)):""}</div></div>
+      <div class="cd">${esc(it.code||(it.ref?"Réf. "+it.ref:""))}${it.place?" · 📍 "+esc(it.place):""}${it.supplier?" · "+esc(it.supplier):""}${num(it.price)!=null?" · "+esc(eur(it.price)):""}</div></div>
       <div class="qtyb"><button data-sact="minus" data-id="${it.id}" aria-label="Enlever 1">−</button><b>${it.qty}</b><button data-sact="plus" data-id="${it.id}" aria-label="Ajouter 1">＋</button></div></div>
     ${isLow(it)?`<div class="meta" style="color:var(--warn);font-weight:600">⚠️ Stock bas (alerte à ${it.min})${pieces.some(p=>p.stockId===it.id&&p.status!=="recu")?" · déjà dans « À commander »":""}</div>`:""}
     <div class="wrap">
@@ -1307,7 +1307,7 @@ function renderStock(){
   if(!loaded){ $("s-list").innerHTML=`<p class="msg">Chargement…</p>`; return; }
   const q=nrm($("s-q").value.trim());
   let list=stock.slice().sort((a,b)=>(isLow(b)?1:0)-(isLow(a)?1:0)||String(a.name).localeCompare(String(b.name),"fr"));
-  if(q) list=list.filter(it=>nrm([it.name,it.code,it.place,it.supplier].join(" ")).includes(q));
+  if(q) list=list.filter(it=>nrm([it.name,it.code,it.ref,it.place,it.supplier].join(" ")).includes(q));
   let h="";
   if(!stock.length) h=`<p class="msg">Ton stock est vide. Appuie sur « Scanner un produit » ou « Nouvel article » pour commencer.</p>`;
   else{
