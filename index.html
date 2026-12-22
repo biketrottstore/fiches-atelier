@@ -403,6 +403,34 @@ button.cl{all:unset;cursor:pointer;color:inherit;font:inherit;text-decoration:un
 #dem .da{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
 #dem .da button,#dem .da a.btn{padding:8px 13px;font-size:14px}
 #dem .da .del{color:#b3261e}
+.payask{display:flex;flex-direction:column;gap:3px;background:var(--accent-soft);border:1px solid var(--accent);border-radius:12px;padding:10px 12px}
+.payask b{font-size:16px}.payask span{font-size:14px}
+.toast.err{border-left-color:var(--warn)}
+/* ===== Stock ===== */
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:5px;box-shadow:var(--shadow)}
+.seg button{border:0;border-radius:12px;padding:11px 6px;font-weight:700;font-size:15px;background:transparent;display:flex;align-items:center;justify-content:center;gap:6px}
+.seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent-text)}
+.seg b.badge{display:inline-block;min-width:22px;padding:0 6px;border-radius:999px;background:#b3261e;color:#fff;font-size:12px;line-height:20px}
+#s-box:not([open])>.newbtn{background:var(--surface)!important;color:var(--ink)!important;border:1.5px dashed var(--line)!important;box-shadow:none!important;font-size:16px;padding:11px}
+.scanbig{font-size:19px;padding:16px;border-radius:var(--radius);font-family:var(--title);letter-spacing:.02em}
+.newbox[open]>.newbtn #s-sum::after{content:" (fermer)";font-weight:500;font-size:15px;color:var(--muted)}
+@media (max-width:620px){.newbox[open]>.newbtn #s-sum::after{content:"  ✕ Fermer"}}
+.stk{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;box-shadow:var(--shadow)}
+.stk.low{border-left:4px solid var(--warn)}
+.stk .r{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.stk .nm{font-weight:700;font-size:16px}
+.stk .cd{font-size:12px;color:var(--muted);font-family:ui-monospace,monospace}
+.qtyb{display:flex;align-items:center;gap:6px;flex:none}
+.qtyb button{width:42px;height:42px;padding:0;border-radius:12px;font-size:22px;font-weight:700}
+.qtyb b{min-width:44px;text-align:center;font-size:22px;font-family:var(--title)}
+.stk.low .qtyb b{color:var(--warn)}
+.stk .wrap button,.stk .wrap a.btn{padding:7px 11px;font-size:13px}
+.scancam{width:100%;min-height:220px;border-radius:12px;overflow:hidden;background:#000}
+.scancam video{width:100%!important;height:auto!important;display:block}
+.scanpick{display:flex;flex-direction:column;gap:6px;max-height:40vh;overflow:auto}
+.scanpick button{text-align:left;display:flex;justify-content:space-between;gap:8px;padding:10px 12px}
+.sres{border:2px solid var(--accent);border-radius:16px;padding:14px;background:var(--surface);display:flex;flex-direction:column;gap:10px;box-shadow:var(--shadow)}
+.sres .wrap button{padding:10px 14px}
 </style>
 <script>
 (function(){var h=document.documentElement,m=document.querySelector('meta[name="theme-color"]');
@@ -575,6 +603,43 @@ document.addEventListener('DOMContentLoaded',function(){set(h.classList.contains
 
     <!-- Vue pièces -->
     <div id="v-pieces" hidden style="display:flex;flex-direction:column;gap:16px">
+      <div class="seg" id="p-seg" role="group" aria-label="Stock ou commandes">
+        <button type="button" data-s="stock" aria-pressed="true">📦 Stock <b class="badge" id="n-low" hidden>0</b></button>
+        <button type="button" data-s="cmd" aria-pressed="false">🛒 À commander <b class="badge" id="n-cmd" hidden>0</b></button>
+      </div>
+      <div id="s-wrap" style="display:flex;flex-direction:column;gap:16px">
+        <button type="button" class="primary scanbig" id="s-scan">📷 Scanner un produit</button>
+        <div id="s-result"></div>
+        <label class="search" for="s-q"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="s-q" type="search" placeholder="Chercher un article ou un code…" aria-label="Chercher dans le stock"></label>
+        <details class="newbox" id="s-box"><summary class="newbtn small-new"><span aria-hidden="true">＋</span> <span id="s-sum">Nouvel article</span></summary>
+        <form class="panel" id="s-form" autocomplete="off">
+          <h2 id="s-title">Nouvel article</h2>
+          <label for="s-name">Article<input id="s-name" type="text" list="dl-art" placeholder="ex. Pneu 10x3 tout-terrain"></label>
+          <label for="s-code">Code-barres
+            <span class="tvarow"><input id="s-code" type="text" inputmode="numeric" placeholder="scanne ou laisse vide"><button type="button" id="s-codescan">📷</button></span>
+          </label>
+          <p class="hint">Pas de code-barres sur l'emballage ? Laisse vide : l'appli crée un code et tu imprimes une étiquette QR.</p>
+          <div class="row">
+            <label for="s-qty">Quantité en stock<input id="s-qty" type="number" min="0" inputmode="numeric" value="0"></label>
+            <label for="s-min">Alerte quand il reste<input id="s-min" type="number" min="0" inputmode="numeric" value="2"></label>
+          </div>
+          <div class="row">
+            <label for="s-place">Emplacement<input id="s-place" type="text" placeholder="ex. étagère 2, bac pneus"></label>
+            <label for="s-sup">Fournisseur<input id="s-sup" type="text" list="dl-sup" placeholder="si connu"></label>
+          </div>
+          <label for="s-price">Prix de vente (facultatif)
+            <span class="euro"><input id="s-price" type="text" inputmode="decimal" placeholder="ex. 35"><span aria-hidden="true">€</span></span>
+          </label>
+          <p class="err" id="s-status" role="alert"></p>
+          <div class="wrap">
+            <button class="primary" type="submit" id="s-save">Enregistrer l'article</button>
+            <button type="button" id="s-cancel" hidden>Annuler la modification</button>
+          </div>
+        </form>
+        </details>
+        <div class="list" id="s-list"></div>
+      </div>
+      <div id="c-wrap" hidden style="display:flex;flex-direction:column;gap:16px">
       <form class="panel" id="p-form" autocomplete="off">
         <h2>Il manque quelque chose ?</h2>
         <p class="hint">Note ici ce qu'il faut acheter ou commander. Tout le monde le voit.</p>
@@ -591,6 +656,19 @@ document.addEventListener('DOMContentLoaded',function(){set(h.classList.contains
         <div class="wrap"><button class="primary" type="submit" id="p-save">Ajouter à la liste</button></div>
       </form>
       <div class="list" id="p-list"></div>
+      </div>
+    </div>
+
+    <div class="modal" id="scan-modal" hidden role="dialog" aria-modal="true" aria-labelledby="scan-title">
+      <div class="box">
+        <h2 id="scan-title" style="margin:0">Scanner un produit</h2>
+        <p class="hint" id="scan-ctx"></p>
+        <div id="scan-cam" class="scancam"></div>
+        <p class="err" id="scan-err" role="alert"></p>
+        <div class="tvarow"><input id="scan-manual" type="text" inputmode="numeric" placeholder="ou tape le code / le nom"><button type="button" id="scan-ok">OK</button></div>
+        <div id="scan-pick" class="scanpick"></div>
+        <div class="wrap"><button type="button" id="scan-cancel">Fermer</button></div>
+      </div>
     </div>
 
     <!-- Vue occasions -->
@@ -724,7 +802,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-functions.js";
 import { getMessaging, getToken, isSupported as msgSupported } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js";
-import { getFirestore, collection, addDoc, updateDoc, deleteDoc, setDoc, doc, onSnapshot, getDocs, query, where, increment } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, collection, addDoc, updateDoc, deleteDoc, setDoc, doc, onSnapshot, getDocs, query, where, increment, arrayUnion } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const $ = id => document.getElementById(id);
 const LABEL = {encours:"En cours", piece:"Attente de pièce", pret:"Terminé, à rappeler", rappele:"Client prévenu", termine:"Terminé, récupérée"};
@@ -1048,6 +1126,7 @@ function cardHtml(f, withActions){
     if(f.status==="termine") a+=`<button data-act="rappele" data-id="${f.id}">Rouvrir la fiche</button>`;
     if(devisOpen!==f.id) a+=`<button data-act="devis" data-id="${f.id}">📄 ${f.devis?(f.devis.status==="accepte"?"Devis accepté":"Devis envoyé"):"Faire un devis"}</button>`;
     if(payOpen!==f.id){ const pr=num(f.price), due=pr!=null?pr-paidTotal(f):null; a+=`<button class="${due!=null&&due<=0.001&&paidTotal(f)>0?"":"primary "}paybtn" data-act="openpay" data-id="${f.id}">${due!=null&&due<=0.001&&paidTotal(f)>0?"💶 Paiements ✓":"💶 Encaisser"+(paidTotal(f)>0&&due>0?" le reste":"")}</button>`; }
+    if(f.status==="encours"||f.status==="piece") a+=`<button data-act="stockuse" data-id="${f.id}">🔧 Pièce du stock</button>`;
     if(f.status==="encours"||f.status==="piece") a+=`<button data-act="pieceopen" data-id="${f.id}">Pièce à commander</button>`;
     if(f.warranty) a+=`<button data-act="waropen" data-id="${f.id}">${warOpen===f.id?"Fermer la demande garantie":"Demande garantie fournisseur"}</button>`;
     a+=`<button data-act="sign" data-id="${f.id}">${f.signedAt?"Refaire signer":"✍️ Faire signer le client"}</button>`;
@@ -1069,6 +1148,7 @@ function cardHtml(f, withActions){
     <div class="meta">${[f.phone,f.mail].filter(Boolean).map(esc).join(" · ")}${num(f.price)!=null?` <span class="amount">· ${esc(eur(f.price))}</span>`:""}</div>
     <p class="work">${esc(f.work)}</p>
     ${f.warranty?`<div class="meta">Garantie : ${esc(WSTATUS[f.wStatus||"a_declarer"])}${f.wSupplier?" · "+esc(f.wSupplier):""}${f.wDate?" · achat le "+esc(new Date(f.wDate+"T12:00:00").toLocaleDateString("fr-BE")):""}${f.wInvoice?" · facture "+esc(f.wInvoice):""}</div>`:""}
+    ${(f.stockUsed||[]).length?`<div class="meta">🔧 Pièces du stock : ${f.stockUsed.map(u=>esc(u.name)+(u.qty>1?" ×"+u.qty:"")).join(" · ")}</div>`:""}
     ${fichePieces(f.id).length?`<div class="meta">Pièces : ${fichePieces(f.id).map(p=>esc(p.name)+(p.qty>1?" ×"+p.qty:"")+" ("+esc(PSTATUS[p.status]).toLowerCase()+")").join(" · ")}</div>`:""}
     ${f.company?`<div class="meta">🏢 <b>${esc(f.company)}</b>${f.tva?" · TVA "+esc(f.tva):""}</div>`:""}<div class="meta">Déposée ${esc(when(f.createdAt))}${f.readyAt?" · terminée "+esc(when(f.readyAt)):""}${f.calledAt?" · prévenu "+esc(when(f.calledAt)):""}${f.status==="termine"&&f.doneAt?" · récupérée "+esc(when(f.doneAt)):""}${paidTotal(f)>0&&f.paidAt?" · encaissé "+esc(when(f.paidAt)):""}${f.signedAt?" · signé le "+esc(when(f.signedAt)):""}${f.createdBy?" · fiche de "+esc(who(f.createdBy)):""}</div>
     ${paidTotal(f)>0?`<div class="meta"><span class="amount">Payé : cash ${esc(eur(f.paidCash||0))} · carte ${esc(eur(f.paidCard||0))}</span>${num(f.price)!=null&&paidTotal(f)<num(f.price)?" · reste "+esc(eur(num(f.price)-paidTotal(f))):""}</div>`:""}
@@ -1108,12 +1188,13 @@ function cardHtml(f, withActions){
     </div>`:""}
     ${withActions&&devisOpen===f.id?devisPanel(f):""}
     ${withActions&&payOpen===f.id?(()=>{ const l=PAYS(f), pr=num(f.price), paid=paidTotal(f), reste=pr!=null?Math.max(0,Math.round((pr-paid)*100)/100):null; return `<div class="pay paypanel">
+      ${payAsk&&payAsk.id===f.id?`<div class="payask"><b>${payAsk.mode==="termine"?"🏁 Le client récupère sa trottinette":"✅ Trottinette prête !"}</b><span>${payAsk.mode==="termine"?"As-tu encaissé ? Écris combien et choisis cash ou carte : la fiche passe toute seule dans « Terminé ».":"Le client a déjà payé ? Encaisse ici. Sinon appuie sur « Pas encore payé »."}</span></div>`:""}
       <div class="paysum">${pr!=null?`Prix ${eur(pr)} · `:""}Déjà payé ${eur(paid)}${reste!=null?` · <b>Reste ${eur(reste)}</b>`:""}</div>
       ${l.length?`<ul class="paylist">${l.map((p,i)=>`<li><span>${p.old?"":esc(new Date(p.at).toLocaleString("fr-BE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}))+" · "}${p.cash?"💵 "+eur(p.cash)+" cash":"💳 "+eur(p.card)+" carte"}${p.by?" · "+esc(who(p.by)):""}</span>${seeTotals?`<button class="small danger" data-act="paydel" data-i="${i}" data-id="${f.id}" aria-label="Supprimer ce paiement">✕</button>`:""}</li>`).join("")}</ul>`:""}
       <label>Montant reçu maintenant (€)<input data-pay="amt" type="text" inputmode="decimal" placeholder="0" value="${esc(payDraft.amt)}"></label>
       <div class="paybig"><button class="ready" data-act="paycash" data-id="${f.id}">💵 Cash</button><button class="primary" data-act="paycard" data-id="${f.id}">💳 Carte</button></div>
       <p class="err" id="payErr" role="alert"></p>
-      <button data-act="closepay" data-id="${f.id}">Fermer</button>
+      ${payAsk&&payAsk.id===f.id&&payAsk.mode==="termine"?`<div class="wrap"><button data-act="closepay" data-id="${f.id}">Pas encore payé</button><button data-act="termforce" data-id="${f.id}">Terminer sans encaisser (garantie, gratuit…)</button></div>`:`<button data-act="closepay" data-id="${f.id}">${payAsk&&payAsk.id===f.id?"Pas encore payé":"Fermer"}</button>`}
     </div>`; })():""}
     ${a?`<div class="wrap actions">${a}</div>`:""}</article>`;
 }
@@ -1146,7 +1227,7 @@ function pieceRow(p){
 }
 function renderPieces(){
   const todo=pieces.filter(p=>p.status==="acommander");
-  $("n-pieces").textContent=todo.length; $("n-pieces").hidden=!todo.length;
+  const lowN=stock.filter(isLow).length, navN=todo.length+lowN; $("n-pieces").textContent=navN; $("n-pieces").hidden=!navN; $("n-cmd").textContent=todo.length; $("n-cmd").hidden=!todo.length;
   $("dl-sup").innerHTML=suppliers().map(s=>`<option value="${esc(s)}">`).join("");
   if(!loaded){ $("p-list").innerHTML=`<p class="msg">Chargement…</p>`; return; }
   const bySup={}; todo.sort((a,b)=>(b.urgent?1:0)-(a.urgent?1:0)||(a.createdAt||0)-(b.createdAt||0)).forEach(p=>{(bySup[p.supplier||""]=bySup[p.supplier||""]||[]).push(p)});
@@ -1163,8 +1244,188 @@ function renderPieces(){
   $("p-list").innerHTML=h;
 }
 
+// ======================= STOCK =======================
+let payAsk=null;
+let stock=[], sView="stock", sEdit=null, sConfirmDel=null, sFound=null, sNote="", scanCtx=null, scanner=null, scanBusy=false;
+const isLow = it => it.qty<=it.min;
+const normCode = c => String(c||"").replace(/\s+/g,"").toUpperCase();
+const nrm = t => String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+function findCode(c){ c=normCode(c); return c?stock.find(it=>normCode(it.code)===c):null; }
+function newCode(){ let c; do{ c="BTS"+String(Math.floor(100000+Math.random()*900000)); }while(findCode(c)); return c; }
+function stockRow(it){
+  const conf=sConfirmDel===it.id;
+  return `<div class="stk${isLow(it)?" low":""}">
+    <div class="r"><div style="min-width:0"><div class="nm">${esc(it.name)}</div>
+      <div class="cd">${esc(it.code||"")}${it.place?" · 📍 "+esc(it.place):""}${it.supplier?" · "+esc(it.supplier):""}${num(it.price)!=null?" · "+esc(eur(it.price)):""}</div></div>
+      <div class="qtyb"><button data-sact="minus" data-id="${it.id}" aria-label="Enlever 1">−</button><b>${it.qty}</b><button data-sact="plus" data-id="${it.id}" aria-label="Ajouter 1">＋</button></div></div>
+    ${isLow(it)?`<div class="meta" style="color:var(--warn);font-weight:600">⚠️ Stock bas (alerte à ${it.min})${pieces.some(p=>p.stockId===it.id&&p.status!=="recu")?" · déjà dans « À commander »":""}</div>`:""}
+    <div class="wrap">
+      ${isLow(it)&&!pieces.some(p=>p.stockId===it.id&&p.status!=="recu")?`<button class="primary" data-sact="order" data-id="${it.id}">🛒 À commander</button>`:""}
+      <button data-sact="label" data-id="${it.id}">🏷️ Étiquette</button>
+      <button data-sact="edit" data-id="${it.id}">Modifier</button>
+      ${conf?`<button class="danger" data-sact="del" data-id="${it.id}">Confirmer</button><button data-sact="nodel" data-id="${it.id}">Garder</button>`:`<button class="danger" data-sact="askdel" data-id="${it.id}">Supprimer</button>`}
+    </div></div>`;
+}
+function dueOf(f){ const pr=num(f.price); return pr!=null?Math.round((pr-paidTotal(f))*100)/100:null; }
+function notPaid(f){ const d=dueOf(f); return d!=null?d>0.001:paidTotal(f)<=0; }
+function askPay(f,mode){ payAsk={id:f.id,mode}; payOpen=f.id; devisOpen=null; const d=dueOf(f); payDraft={amt:d!=null&&d>0?String(d).replace(".",","):""}; render(); setTimeout(()=>{ const el=document.querySelector(".payask"); if(el) el.scrollIntoView({behavior:"smooth",block:"center"}); },80); if(navigator.vibrate) navigator.vibrate(15); }
+function openFiches(){ return fiches.filter(f=>f.status==="encours"||f.status==="piece"); }
+function renderStock(){
+  const low=stock.filter(isLow);
+  $("n-low").textContent=low.length; $("n-low").hidden=!low.length;
+  // résultat du dernier scan
+  let r="";
+  if(sFound){
+    const it=stock.find(x=>x.id===sFound);
+    if(it){
+      const of=openFiches();
+      r=`<div class="sres"><div class="r" style="display:flex;justify-content:space-between;gap:10px;align-items:center"><div><div class="nm" style="font-weight:700;font-size:17px">${esc(it.name)}</div><div class="cd" style="font-size:12px;color:var(--muted)">${esc(it.code||"")}${it.place?" · 📍 "+esc(it.place):""}</div></div><div style="font-family:var(--title);font-size:28px;font-weight:700">${it.qty}<small style="font-size:13px;font-weight:500"> en stock</small></div></div>
+        <div class="row"><label>Quantité<input id="sr-n" type="number" min="1" inputmode="numeric" value="1"></label></div>
+        <div class="wrap"><button class="ready" data-sact="in" data-id="${it.id}">📥 Entrée (reçu)</button><button data-sact="out" data-id="${it.id}">📤 Sortie</button></div>
+        ${of.length?`<label>Utiliser pour une réparation<select id="sr-f"><option value="">— choisir la fiche —</option>${of.map(f=>`<option value="${f.id}">${esc((f.name||f.phone||"Client")+" · "+(f.scooter||"")+" · "+ficheNo(f))}</option>`).join("")}</select></label><div class="wrap"><button class="primary" data-sact="usef" data-id="${it.id}">🔧 Utiliser pour cette fiche</button></div>`:""}
+        ${sNote?`<p class="msg">${esc(sNote)}</p>`:""}
+        <div class="wrap"><button data-sact="close">Fermer</button><button data-sact="again">📷 Scanner un autre</button></div></div>`;
+    } else sFound=null;
+  } else if(sNote) r=`<p class="msg">${esc(sNote)}</p>`;
+  $("s-result").innerHTML=r;
+  if(!loaded){ $("s-list").innerHTML=`<p class="msg">Chargement…</p>`; return; }
+  const q=nrm($("s-q").value.trim());
+  let list=stock.slice().sort((a,b)=>(isLow(b)?1:0)-(isLow(a)?1:0)||String(a.name).localeCompare(String(b.name),"fr"));
+  if(q) list=list.filter(it=>nrm([it.name,it.code,it.place,it.supplier].join(" ")).includes(q));
+  let h="";
+  if(!stock.length) h=`<p class="msg">Ton stock est vide. Appuie sur « Scanner un produit » ou « Nouvel article » pour commencer.</p>`;
+  else{
+    const tot=stock.reduce((s,it)=>s+it.qty,0), val=stock.reduce((s,it)=>s+(num(it.price)||0)*it.qty,0);
+    h=`<p class="hint">${stock.length} article${stock.length>1?"s":""} · ${tot} pièce${tot>1?"s":""} en stock${low.length?" · <b style='color:var(--warn)'>"+low.length+" en stock bas</b>":""}${seeTotals&&val?" · valeur de vente "+esc(eur(val)):""}</p>`;
+    h+=list.length?list.map(stockRow).join(""):`<p class="msg">Aucun article ne correspond.</p>`;
+  }
+  $("s-list").innerHTML=h;
+}
+async function moveStock(it,delta,extra){
+  await updateDoc(doc(col,it.id),{qty:increment(delta),lastAt:Date.now(),lastBy:me||"",lastMove:delta,...(extra||{})});
+}
+function resetSForm(){ sEdit=null; $("s-form").reset(); $("s-qty").value="0"; $("s-min").value="2"; $("s-title").textContent="Nouvel article"; $("s-save").textContent="Enregistrer l'article"; $("s-cancel").hidden=true; $("s-status").textContent=""; }
+$("p-seg").addEventListener("click",ev=>{ const b=ev.target.closest("button"); if(!b) return; sView=b.dataset.s;
+  $("p-seg").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));
+  $("s-wrap").hidden=sView!=="stock"; $("c-wrap").hidden=sView!=="cmd"; });
+$("s-q").addEventListener("input",()=>renderStock());
+$("s-cancel").onclick=()=>{ resetSForm(); $("s-box").open=false; };
+$("s-form").addEventListener("submit",async ev=>{
+  ev.preventDefault();
+  const name=$("s-name").value.trim(); let code=normCode($("s-code").value);
+  if(!name){ $("s-status").textContent="Indique le nom de l'article."; return; }
+  const dup=code&&findCode(code); if(dup&&dup.id!==sEdit){ $("s-status").textContent="Ce code existe déjà : « "+dup.name+" »."; return; }
+  const pr=$("s-price").value.trim(); if(pr&&num(pr)==null){ $("s-status").textContent="Le prix doit être un nombre, ex. 35 ou 35,50."; return; }
+  const gen=!code; if(gen) code=newCode();
+  const d={name,code,genCode:gen||(sEdit?!!(stock.find(x=>x.id===sEdit)||{}).genCode&&code.startsWith("BTS"):false),min:Math.max(0,parseInt($("s-min").value,10)||0),place:$("s-place").value.trim(),supplier:$("s-sup").value.trim(),price:num(pr)};
+  $("s-save").disabled=true;
+  try{
+    if(sEdit) await updateDoc(doc(col,sEdit),{...d,qty:Math.max(0,parseInt($("s-qty").value,10)||0),lastAt:Date.now(),lastBy:me||""});
+    else { const ref=await addDoc(col,{...d,kind:"stock",qty:Math.max(0,parseInt($("s-qty").value,10)||0),createdAt:Date.now(),createdBy:me||""}); if(gen) setTimeout(()=>printLabels([{name,code}]),300); sFound=ref.id; sNote=gen?"Article créé avec le code "+code+". Colle l'étiquette sur le bac ou le produit.":"Article créé ✔"; }
+    resetSForm(); $("s-box").open=false; renderStock();
+  }catch(e){ console.error(e); $("s-status").textContent="L'enregistrement n'a pas marché. Vérifie la connexion."; }
+  $("s-save").disabled=false;
+});
+$("s-scan").onclick=()=>openScan(null);
+$("s-codescan").onclick=()=>openScan({fill:true});
+$("s-wrap").addEventListener("click",async ev=>{
+  const b=ev.target.closest("button[data-sact]"); if(!b) return;
+  const a=b.dataset.sact, it=stock.find(x=>x.id===b.dataset.id);
+  if(a==="close"){ sFound=null; sNote=""; renderStock(); return; }
+  if(a==="again"){ openScan(null); return; }
+  if(!it) return;
+  const n=Math.max(1,parseInt(($("sr-n")||{}).value,10)||1);
+  try{
+    if(a==="plus"){ await moveStock(it,1); return; }
+    if(a==="minus"){ if(it.qty<=0) return; await moveStock(it,-1); return; }
+    if(a==="in"){ b.disabled=true; await moveStock(it,n); sNote="📥 +"+n+" ajouté"+(n>1?"s":"")+" au stock."; renderStock(); return; }
+    if(a==="out"){ if(n>it.qty){ sNote="Il n'y en a que "+it.qty+" en stock."; renderStock(); return; } b.disabled=true; await moveStock(it,-n); sNote="📤 "+n+" sorti"+(n>1?"s":"")+" du stock."; renderStock(); return; }
+    if(a==="usef"){ const fid=($("sr-f")||{}).value; if(!fid){ sNote="Choisis d'abord la fiche du client."; renderStock(); return; } await useForFiche(it,fid,n); renderStock(); return; }
+    if(a==="order"){ b.disabled=true; await addDoc(col,{kind:"piece",name:it.name,qty:Math.max(1,(it.min||1)*2-it.qty),supplier:it.supplier||"",urgent:it.qty===0,ficheId:"",stockId:it.id,note:"stock",status:"acommander",createdAt:Date.now(),createdBy:me||""}); toast("🛒 « "+it.name+" » ajouté à la liste à commander","new"); return; }
+    if(a==="label"){ printLabels([it]); return; }
+    if(a==="edit"){ sEdit=it.id; $("s-name").value=it.name||""; $("s-code").value=it.code||""; $("s-qty").value=it.qty; $("s-min").value=it.min; $("s-place").value=it.place||""; $("s-sup").value=it.supplier||""; $("s-price").value=num(it.price)!=null?String(num(it.price)).replace(".",","):""; $("s-title").textContent="Modifier l'article"; $("s-save").textContent="Enregistrer"; $("s-cancel").hidden=false; $("s-box").open=true; $("s-name").focus(); return; }
+    if(a==="askdel"){ sConfirmDel=it.id; renderStock(); return; }
+    if(a==="nodel"){ sConfirmDel=null; renderStock(); return; }
+    if(a==="del"){ sConfirmDel=null; if(sFound===it.id) sFound=null; await deleteDoc(doc(col,it.id)); return; }
+  }catch(e){ console.error(e); toast("Ça n'a pas marché, vérifie la connexion.","err"); }
+});
+async function useForFiche(it,fid,n){
+  const f=fiches.find(x=>x.id===fid); if(!f) return;
+  if(n>it.qty){ sNote="Il n'y en a que "+it.qty+" en stock."; return; }
+  await moveStock(it,-n,{lastFiche:fid});
+  await updateDoc(doc(col,fid),{stockUsed:arrayUnion({id:it.id,name:it.name,code:it.code||"",qty:n,at:Date.now(),by:me||""}),lastBy:me||""});
+  sNote="🔧 "+n+" × « "+it.name+" » utilisé pour "+(f.name||"le client")+". Le stock est mis à jour.";
+  toast("🔧 "+it.name+" → "+(f.name||"fiche"),"new");
+}
+// --- Étiquettes QR ---
+let qrLib=null;
+function loadScript(src){ return new Promise((ok,ko)=>{ const s=document.createElement("script"); s.src=src; s.onload=ok; s.onerror=ko; document.head.appendChild(s); }); }
+async function printLabels(items){
+  const w=window.open("","_blank"); if(!w){ toast("Autorise les fenêtres pop-up pour imprimer l'étiquette.","err"); return; }
+  w.document.write("<p style='font-family:sans-serif'>Préparation de l'étiquette…</p>");
+  try{ if(!window.qrcode) await loadScript("https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"); }catch(e){ w.document.body.innerHTML="<p>Impossible de charger le générateur de QR. Vérifie la connexion.</p>"; return; }
+  const lab=items.map(it=>{ const q=window.qrcode(0,"M"); q.addData(String(it.code)); q.make();
+    return `<div class="l"><div class="q">${q.createSvgTag({cellSize:4,margin:0,scalable:true})}</div><div class="t"><b>${esc(it.name)}</b><span>${esc(it.code)}</span><small>BIKE TROTT STORE</small></div></div>`; }).join("");
+  w.document.open(); w.document.write(`<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Étiquette stock</title><style>
+  body{font-family:system-ui,sans-serif;margin:12px;color:#000}.bar{display:flex;gap:8px;margin-bottom:12px}.bar button{font-size:16px;padding:10px 16px;border-radius:10px;border:1px solid #ccc;background:#00AE16;color:#fff;font-weight:700}
+  .l{display:inline-flex;gap:10px;align-items:center;width:62mm;height:29mm;border:1px dashed #bbb;padding:3mm;box-sizing:border-box;margin:0 4px 4px 0;vertical-align:top;page-break-inside:avoid}
+  .q{width:22mm;height:22mm;flex:none}.q svg{width:100%;height:100%}.t{display:flex;flex-direction:column;gap:2px;min-width:0}.t b{font-size:12px;line-height:1.15;overflow:hidden;max-height:3.5em}.t span{font-family:monospace;font-size:12px}.t small{font-size:8px;letter-spacing:.08em;color:#444}
+  @media print{.bar{display:none}body{margin:0}.l{border:0}}</style></head><body><div class="bar"><button onclick="print()">🖨️ Imprimer</button></div>${lab}</body></html>`); w.document.close();
+}
+// --- Scanner (caméra) ---
+function pickList(q){
+  q=nrm(q); let l=stock.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),"fr"));
+  if(q) l=l.filter(it=>nrm([it.name,it.code].join(" ")).includes(q));
+  $("scan-pick").innerHTML=scanCtx&&scanCtx.fill?"":(l.slice(0,30).map(it=>`<button type="button" data-pick="${it.id}"><span>${esc(it.name)}</span><span class="cd">${it.qty} en stock</span></button>`).join("")||(stock.length?`<p class="hint">Aucun article ne correspond.</p>`:""));
+}
+async function openScan(ctx){
+  scanCtx=ctx; scanBusy=false; $("scan-err").textContent=""; $("scan-manual").value="";
+  const f=ctx&&ctx.ficheId?fiches.find(x=>x.id===ctx.ficheId):null;
+  $("scan-title").textContent=f?"Pièce du stock pour "+(f.name||"ce client"):(ctx&&ctx.fill?"Scanner le code-barres":"Scanner un produit");
+  $("scan-ctx").textContent=f?"Scanne la pièce ou choisis-la dans la liste : 1 pièce sort du stock et s'ajoute à la fiche.":"Vise le code-barres ou l'étiquette QR avec la caméra.";
+  pickList(""); $("scan-modal").hidden=false;
+  try{
+    if(!window.Html5Qrcode) await loadScript("https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js");
+    scanner=new Html5Qrcode("scan-cam",{verbose:false});
+    await scanner.start({facingMode:"environment"},{fps:10,qrbox:(w,h)=>({width:Math.min(300,w*0.85),height:Math.min(160,h*0.6)})},txt=>onScanned(txt),()=>{});
+  }catch(e){ console.error(e); $("scan-err").textContent="La caméra ne s'ouvre pas (autorise l'accès à la caméra). Tu peux taper le code ou choisir dans la liste."; }
+}
+async function closeScan(){ $("scan-modal").hidden=true; try{ if(scanner){ await scanner.stop(); scanner.clear(); } }catch(e){} scanner=null; }
+$("scan-cancel").onclick=()=>closeScan();
+$("scan-ok").onclick=()=>{ const v=$("scan-manual").value.trim(); if(!v) return; const it=findCode(v)||stock.find(x=>nrm(x.name)===nrm(v)); if(it) chooseItem(it); else onScanned(v); };
+$("scan-manual").addEventListener("input",ev=>pickList(ev.target.value));
+$("scan-manual").addEventListener("keydown",ev=>{ if(ev.key==="Enter"){ ev.preventDefault(); $("scan-ok").click(); } });
+$("scan-pick").addEventListener("click",ev=>{ const b=ev.target.closest("button[data-pick]"); if(!b) return; const it=stock.find(x=>x.id===b.dataset.pick); if(it) chooseItem(it); });
+async function chooseItem(it){
+  if(scanBusy) return; scanBusy=true;
+  const ctx=scanCtx; await closeScan();
+  if(navigator.vibrate) navigator.vibrate(30);
+  if(ctx&&ctx.ficheId){
+    if(it.qty<=0){ toast("« "+it.name+" » : plus en stock !","err"); return; }
+    try{ await useForFiche(it,ctx.ficheId,1); }catch(e){ console.error(e); toast("Ça n'a pas marché, vérifie la connexion.","err"); }
+    return;
+  }
+  sFound=it.id; sNote=""; goStock(); renderStock();
+}
+async function onScanned(txt){
+  const code=normCode(txt); if(!code||scanBusy) return;
+  if(scanCtx&&scanCtx.fill){ scanBusy=true; await closeScan(); $("s-code").value=code; if(navigator.vibrate) navigator.vibrate(30); return; }
+  const it=findCode(code);
+  if(it){ chooseItem(it); return; }
+  scanBusy=true; const ctx=scanCtx; await closeScan(); if(navigator.vibrate) navigator.vibrate([20,60,20]);
+  goStock(); resetSForm(); $("s-code").value=code; $("s-box").open=true;
+  sFound=null; sNote="Code "+code+" inconnu : ajoute l'article ci-dessous"+(ctx&&ctx.ficheId?", puis refais « Pièce du stock » sur la fiche.":"."); renderStock(); setTimeout(()=>$("s-name").focus(),100);
+}
+function goStock(){
+  view="pieces"; $("nav").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.v==="pieces"));
+  $("v-atelier").hidden=true; $("v-cahier").hidden=true; $("v-pieces").hidden=false; $("v-occ").hidden=true; $("v-act").hidden=true;
+  sView="stock"; $("p-seg").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.s==="stock")); $("s-wrap").hidden=false; $("c-wrap").hidden=true;
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+// ===================== FIN STOCK =====================
+
 function render(){
-  renderPieces(); renderOcc();
+  renderPieces(); renderOcc(); renderStock();
   for(const s of STATUSES) $("n-"+s).textContent=fiches.filter(f=>f.status===s).length;
   $("totals").hidden=!seeTotals;
   if(seeTotals){
@@ -1305,12 +1566,13 @@ $("list").addEventListener("click", async ev=>{
   if(act==="askdel"){confirmDel=id;render();return}
   if(act==="nodel"){confirmDel=null;render();return}
   if(act==="openpay"){
-    payOpen=id; const s=v=>num(v)?String(num(v)).replace(".",","):"";
+    payAsk=null; payOpen=id; const s=v=>num(v)?String(num(v)).replace(".",","):"";
     const pr=num(f.price), due=pr!=null?Math.round((pr-paidTotal(f))*100)/100:null;
     payDraft={amt:due!=null&&due>0?s(due):""};
     render(); return;
   }
-  if(act==="closepay"){payOpen=null;render();return}
+  if(act==="closepay"){payOpen=null;payAsk=null;render();return}
+  if(act==="termine"&&notPaid(f)){ askPay(f,"termine"); return; }
   if(act==="devis"){ devisOpen=id; payOpen=null;
     devisDraft=f.devis&&f.devis.lines?f.devis.lines.map(l=>({l:l.l,p:String(l.p).replace(".",",")})):String(f.work||"").split("\n").map(x=>x.replace(/^•\s*/,"").trim()).filter(Boolean).map((x,i,arr)=>({l:x,p:arr.length===1&&num(f.price)!=null?String(num(f.price)).replace(".",","):""}));
     if(!devisDraft.length) devisDraft=[{l:"",p:""}];
@@ -1325,6 +1587,7 @@ $("list").addEventListener("click", async ev=>{
     return;
   }
   if(act==="addphotos"){ addPhotosFor=id; $("add-photos").click(); return; }
+  if(act==="stockuse"){ openScan({ficheId:id}); return; }
   if(act==="pieceopen"){ pieceOpen=pieceOpen===id?null:id; pieceDraft={name:"",qty:"1",sup:"",urg:false}; render(); return; }
   if(act==="piececlose"){ pieceOpen=null; render(); return; }
   if(act==="piecesave"){
@@ -1369,9 +1632,9 @@ $("list").addEventListener("click", async ev=>{
     }
     else if(act==="suivi") await updateDoc(ref,{suiviId:rid(),lastBy:me||""});
     else if(act==="piece") await updateDoc(ref,{lastBy:me||"",status:"piece"});
-    else if(act==="pret") await updateDoc(ref,{lastBy:me||"",status:"pret",readyAt:f.readyAt||Date.now(),calledAt:null});
+    else if(act==="pret"){ await updateDoc(ref,{lastBy:me||"",status:"pret",readyAt:f.readyAt||Date.now(),calledAt:null}); if(notPaid(f)&&f.status!=="rappele"){ filter="pret"; setTab(); askPay(f,"pret"); } }
     else if(act==="rappele") await updateDoc(ref,{lastBy:me||"",status:"rappele",calledAt:f.calledAt||Date.now(),doneAt:null});
-    else if(act==="termine") await updateDoc(ref,{lastBy:me||"",status:"termine",doneAt:Date.now()});
+    else if(act==="termine"||act==="termforce"){ await updateDoc(ref,{lastBy:me||"",status:"termine",doneAt:Date.now()}); payOpen=null; payAsk=null; }
     else if(act==="paycash"||act==="paycard"){
       const v=num(payDraft.amt);
       if(v==null||v<=0){ const e=$("payErr"); if(e) e.textContent="Écris le montant reçu, par exemple 50 ou 35,50."; b.disabled=false; return; }
@@ -1379,7 +1642,14 @@ $("list").addEventListener("click", async ev=>{
       l.push({at:Date.now(),cash:act==="paycash"?v:0,card:act==="paycard"?v:0,by:me||""});
       const c=l.reduce((t,p)=>t+(p.cash||0),0), k=l.reduce((t,p)=>t+(p.card||0),0);
       await updateDoc(ref,{lastBy:me||"",payments:l,paidCash:Math.round(c*100)/100,paidCard:Math.round(k*100)/100,paidAt:Date.now()});
-      toast("💶 "+eur(v)+(act==="paycash"?" cash":" carte")+" enregistré"); payOpen=null; render();
+      const pr=num(f.price), full=pr!=null?(c+k)>=pr-0.001:true, wasAsk=payAsk&&payAsk.id===id&&payAsk.mode==="termine";
+      if(full&&(f.status==="pret"||f.status==="rappele"||wasAsk)){
+        await updateDoc(ref,{status:"termine",doneAt:Date.now()});
+        toast("✅ "+eur(v)+(act==="paycash"?" cash":" carte")+" encaissé · "+(f.name||"client")+" → Terminé","termine");
+        payOpen=null; payAsk=null; render();
+      } else if(!full&&wasAsk){
+        toast("💶 "+eur(v)+" enregistré · il reste "+eur(pr-(c+k))); payDraft={amt:String(Math.round((pr-(c+k))*100)/100).replace(".",",")}; render();
+      } else { toast("💶 "+eur(v)+(act==="paycash"?" cash":" carte")+" enregistré"); payOpen=null; payAsk=null; render(); }
     }
     else if(act==="paydel"){
       if(!seeTotals){ b.disabled=false; return; }
@@ -1966,7 +2236,7 @@ if(Object.values(firebaseConfig).some(v=>v==="A_REMPLIR")){
     $("boot").hidden=true;
     if(unsub){unsub();unsub=null} if(demUnsub){demUnsub();demUnsub=null} dems=[]; renderDem();
     if(!user){
-      me=null; fiches=[]; pieces=[]; occasions=[]; loaded=false; $("app").hidden=true; $("userBox").hidden=true; $("login").hidden=false; return;
+      me=null; fiches=[]; pieces=[]; occasions=[]; stock=[]; loaded=false; $("app").hidden=true; $("userBox").hidden=true; $("login").hidden=false; return;
     }
     me=(user.email||"").toLowerCase(); seeTotals=false;
     empreinte(me).then(h=>{ if(me===(user.email||"").toLowerCase()){ seeTotals=allowed.includes(h); render(); } }).catch(()=>{});
@@ -1982,6 +2252,7 @@ if(Object.values(firebaseConfig).some(v=>v==="A_REMPLIR")){
     unsub=onSnapshot(col,snap=>{
       const all=snap.docs.map(x=>({...x.data(),id:x.id}));
       pieces=all.filter(o=>o.kind==="piece").map(o=>{ if(!PSTATUS[o.status]) o.status="acommander"; o.qty=Math.max(1,parseInt(o.qty,10)||1); return o; });
+      stock=all.filter(o=>o.kind==="stock").map(o=>{ o.qty=Math.max(0,parseInt(o.qty,10)||0); o.min=Math.max(0,parseInt(o.min,10)||0); return o; });
       occasions=all.filter(o=>o.kind==="occasion").map(o=>{ if(!OSTATUS[o.status]) o.status="avendre"; if(o.type!=="reprise"&&o.type!=="stock") o.type="depot"; return o; });
       const before=loaded?new Map(fiches.map(f=>[f.id,f.status])):null;
       fiches=all.filter(o=>!o.kind).map(o=>{ if(!LABEL[o.status]) o.status="encours"; return o; })
