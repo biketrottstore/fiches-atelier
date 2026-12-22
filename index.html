@@ -618,7 +618,7 @@ document.addEventListener('DOMContentLoaded',function(){set(h.classList.contains
           <label for="s-code">Code-barres
             <span class="tvarow"><input id="s-code" type="text" inputmode="numeric" placeholder="scanne ou laisse vide"><button type="button" id="s-codescan">📷</button></span>
           </label>
-          <p class="hint">Pas de code-barres sur l'emballage ? Laisse vide : l'appli crée un code et tu imprimes une étiquette QR.</p>
+          <p class="hint">Pas de code-barres sur l'emballage ? Laisse vide : tu retrouveras l'article par son nom.</p>
           <div class="row">
             <label for="s-qty">Quantité en stock<input id="s-qty" type="number" min="0" inputmode="numeric" value="0"></label>
             <label for="s-min">Alerte quand il reste<input id="s-min" type="number" min="0" inputmode="numeric" value="2"></label>
@@ -665,7 +665,7 @@ document.addEventListener('DOMContentLoaded',function(){set(h.classList.contains
         <p class="hint" id="scan-ctx"></p>
         <div id="scan-cam" class="scancam"></div>
         <p class="err" id="scan-err" role="alert"></p>
-        <div class="tvarow"><input id="scan-manual" type="text" inputmode="numeric" placeholder="ou tape le code / le nom"><button type="button" id="scan-ok">OK</button></div>
+        <div class="tvarow"><input id="scan-manual" type="text" placeholder="ou tape le nom de l'article"><button type="button" id="scan-ok">OK</button></div>
         <div id="scan-pick" class="scanpick"></div>
         <div class="wrap"><button type="button" id="scan-cancel">Fermer</button></div>
       </div>
@@ -1194,7 +1194,7 @@ function cardHtml(f, withActions){
       <label>Montant reçu maintenant (€)<input data-pay="amt" type="text" inputmode="decimal" placeholder="0" value="${esc(payDraft.amt)}"></label>
       <div class="paybig"><button class="ready" data-act="paycash" data-id="${f.id}">💵 Cash</button><button class="primary" data-act="paycard" data-id="${f.id}">💳 Carte</button></div>
       <p class="err" id="payErr" role="alert"></p>
-      ${payAsk&&payAsk.id===f.id&&payAsk.mode==="termine"?`<div class="wrap"><button data-act="closepay" data-id="${f.id}">Pas encore payé</button><button data-act="termforce" data-id="${f.id}">Terminer sans encaisser (garantie, gratuit…)</button></div>`:`<button data-act="closepay" data-id="${f.id}">${payAsk&&payAsk.id===f.id?"Pas encore payé":"Fermer"}</button>`}
+      <button data-act="closepay" data-id="${f.id}">${payAsk&&payAsk.id===f.id?"Pas encore payé":"Fermer"}</button>
     </div>`; })():""}
     ${a?`<div class="wrap actions">${a}</div>`:""}</article>`;
 }
@@ -1261,13 +1261,12 @@ function stockRow(it){
     ${isLow(it)?`<div class="meta" style="color:var(--warn);font-weight:600">⚠️ Stock bas (alerte à ${it.min})${pieces.some(p=>p.stockId===it.id&&p.status!=="recu")?" · déjà dans « À commander »":""}</div>`:""}
     <div class="wrap">
       ${isLow(it)&&!pieces.some(p=>p.stockId===it.id&&p.status!=="recu")?`<button class="primary" data-sact="order" data-id="${it.id}">🛒 À commander</button>`:""}
-      <button data-sact="label" data-id="${it.id}">🏷️ Étiquette</button>
       <button data-sact="edit" data-id="${it.id}">Modifier</button>
       ${conf?`<button class="danger" data-sact="del" data-id="${it.id}">Confirmer</button><button data-sact="nodel" data-id="${it.id}">Garder</button>`:`<button class="danger" data-sact="askdel" data-id="${it.id}">Supprimer</button>`}
     </div></div>`;
 }
 function dueOf(f){ const pr=num(f.price); return pr!=null?Math.round((pr-paidTotal(f))*100)/100:null; }
-function notPaid(f){ const d=dueOf(f); return d!=null?d>0.001:paidTotal(f)<=0; }
+function notPaid(f){ if(f.warranty) return false; const d=dueOf(f); return d!=null?d>0.001:paidTotal(f)<=0; }
 function askPay(f,mode){ payAsk={id:f.id,mode}; payOpen=f.id; devisOpen=null; const d=dueOf(f); payDraft={amt:d!=null&&d>0?String(d).replace(".",","):""}; render(); setTimeout(()=>{ const el=document.querySelector(".payask"); if(el) el.scrollIntoView({behavior:"smooth",block:"center"}); },80); if(navigator.vibrate) navigator.vibrate(15); }
 function openFiches(){ return fiches.filter(f=>f.status==="encours"||f.status==="piece"); }
 function renderStock(){
@@ -1316,12 +1315,11 @@ $("s-form").addEventListener("submit",async ev=>{
   if(!name){ $("s-status").textContent="Indique le nom de l'article."; return; }
   const dup=code&&findCode(code); if(dup&&dup.id!==sEdit){ $("s-status").textContent="Ce code existe déjà : « "+dup.name+" »."; return; }
   const pr=$("s-price").value.trim(); if(pr&&num(pr)==null){ $("s-status").textContent="Le prix doit être un nombre, ex. 35 ou 35,50."; return; }
-  const gen=!code; if(gen) code=newCode();
-  const d={name,code,genCode:gen||(sEdit?!!(stock.find(x=>x.id===sEdit)||{}).genCode&&code.startsWith("BTS"):false),min:Math.max(0,parseInt($("s-min").value,10)||0),place:$("s-place").value.trim(),supplier:$("s-sup").value.trim(),price:num(pr)};
+  const d={name,code,min:Math.max(0,parseInt($("s-min").value,10)||0),place:$("s-place").value.trim(),supplier:$("s-sup").value.trim(),price:num(pr)};
   $("s-save").disabled=true;
   try{
     if(sEdit) await updateDoc(doc(col,sEdit),{...d,qty:Math.max(0,parseInt($("s-qty").value,10)||0),lastAt:Date.now(),lastBy:me||""});
-    else { const ref=await addDoc(col,{...d,kind:"stock",qty:Math.max(0,parseInt($("s-qty").value,10)||0),createdAt:Date.now(),createdBy:me||""}); if(gen) setTimeout(()=>printLabels([{name,code}]),300); sFound=ref.id; sNote=gen?"Article créé avec le code "+code+". Colle l'étiquette sur le bac ou le produit.":"Article créé ✔"; }
+    else { const ref=await addDoc(col,{...d,kind:"stock",qty:Math.max(0,parseInt($("s-qty").value,10)||0),createdAt:Date.now(),createdBy:me||""}); sFound=ref.id; sNote="Article créé ✔"; }
     resetSForm(); $("s-box").open=false; renderStock();
   }catch(e){ console.error(e); $("s-status").textContent="L'enregistrement n'a pas marché. Vérifie la connexion."; }
   $("s-save").disabled=false;
@@ -1382,7 +1380,7 @@ async function openScan(ctx){
   scanCtx=ctx; scanBusy=false; $("scan-err").textContent=""; $("scan-manual").value="";
   const f=ctx&&ctx.ficheId?fiches.find(x=>x.id===ctx.ficheId):null;
   $("scan-title").textContent=f?"Pièce du stock pour "+(f.name||"ce client"):(ctx&&ctx.fill?"Scanner le code-barres":"Scanner un produit");
-  $("scan-ctx").textContent=f?"Scanne la pièce ou choisis-la dans la liste : 1 pièce sort du stock et s'ajoute à la fiche.":"Vise le code-barres ou l'étiquette QR avec la caméra.";
+  $("scan-ctx").textContent=f?"Scanne le code-barres ou choisis la pièce dans la liste : 1 pièce sort du stock et s'ajoute à la fiche.":"Vise le code-barres avec la caméra, ou cherche l'article par son nom ci-dessous.";
   pickList(""); $("scan-modal").hidden=false;
   try{
     if(!window.Html5Qrcode) await loadScript("https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js");
