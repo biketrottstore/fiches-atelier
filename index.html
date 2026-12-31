@@ -780,6 +780,12 @@ document.addEventListener('DOMContentLoaded',function(){set(h.classList.contains
       <div class="actlist" id="a-list"></div>
     </div>
     <div id="v-cahier" hidden style="display:flex;flex-direction:column;gap:16px">
+      <div class="panel noprint" id="fac-panel" hidden>
+        <strong id="fac-title">Factures à faire</strong>
+        <p class="msg" id="fac-sum"></p>
+        <div class="wrap"><button type="button" class="primary" id="fac-copy">📋 Copier tout pour Claude</button></div>
+        <div id="fac-list" style="display:flex;flex-direction:column;gap:12px"></div>
+      </div>
       <div class="panel">
         <div class="week">
           <button type="button" class="small noprint" id="w-prev" aria-label="Semaine précédente">◀</button>
@@ -1587,6 +1593,7 @@ function render(){
   $("w-sum").textContent=wf.length+(wf.length>1?" fiches":" fiche")+" cette semaine"+(seeTotals?" · total "+eur(total(wf))+" · payé cash "+eur(sumOf(wf,"paidCash"))+" · payé carte "+eur(sumOf(wf,"paidCard")):"");
   $("w-list").innerHTML=wf.length?wf.map(f=>cardHtml(f,false)).join(""):`<p class="msg">Aucune fiche déposée cette semaine.</p>`;
   $("w-csv").disabled=!wf.length;
+  facRender();
 }
 
 function fail(e){
@@ -2130,6 +2137,45 @@ document.addEventListener("click",async ev=>{
   b.disabled=false;
 });
 document.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.closest('[data-act="acc"]'); if(!b) return; ev.stopPropagation(); const f=fiches.find(x=>x.id===b.dataset.id); if(f) copyAcc(f); },true);
+// Factures à faire : fiches terminées et entièrement payées, sans n° de facture Accountable.
+const FAC_DEPUIS=new Date(2027,0,1).getTime(); // rien avant cette date : déjà facturé à la main
+const facPaidAt=f=>Math.max(0,...PAYS(f).map(p=>p.at||0));
+function facTodo(){
+  return fiches.filter(f=>{ const paid=paidTotal(f), pr=num(f.price);
+    return !f.accNo&&f.status==="termine"&&paid>0&&(pr==null||paid>=pr-0.001)&&facPaidAt(f)>=FAC_DEPUIS; })
+    .sort((a,b)=>facPaidAt(a)-facPaidAt(b));
+}
+function facText(f){
+  const paid=Math.round(paidTotal(f)*100)/100, pr=num(f.price), d=f.devis&&f.devis.status==="accepte"&&Array.isArray(f.devis.lines)?f.devis.lines:null;
+  const c=num(f.paidCash)||0, k=num(f.paidCard)||0;
+  return ["Bon : "+ficheNo(f),"Date de paiement : "+dayKey(facPaidAt(f)),
+    "Client : "+(f.company||f.name||"client"),f.company&&f.name?"Contact : "+f.name:"",f.tva?"N° TVA : "+f.tva:"",f.companyAddr?"Adresse : "+f.companyAddr:"",f.mail?"E-mail : "+f.mail:"",
+    "Trottinette : "+(f.scooter||"-"),"Travaux : "+String(f.work||"-").split("\n").map(x=>x.replace(/^•\s*/,"").trim()).filter(Boolean).join(" ; "),
+    d&&Math.abs(devisTotal(d)-paid)<0.01?"Lignes TVAC : "+d.map(l=>l.l+" = "+eur(num(l.p)||0)).join(" ; "):"",
+    "Total payé TVAC : "+eur(paid)+" (cash "+eur(c)+", carte "+eur(k)+")",
+    pr!=null&&Math.abs(pr-paid)>0.01?"ATTENTION : prix de la fiche "+eur(pr)+", différent du montant payé":"",
+    PAYS(f).some(p=>(p.at||0)<FAC_DEPUIS)?"ATTENTION : une partie a été payée avant le 01/01/2027, peut-être déjà facturée : "+PAYS(f).filter(p=>(p.at||0)<FAC_DEPUIS).map(p=>eur((p.cash||0)+(p.card||0))+" le "+dayKey(p.at)).join(", "):""].filter(Boolean).join("\n");
+}
+function facRender(){
+  const p=$("fac-panel"); p.hidden=!seeTotals||!loaded; if(p.hidden){ $("fac-list").innerHTML=""; $("fac-sum").textContent=""; return; }
+  if($("fac-list").contains(document.activeElement)&&document.activeElement.value) return; // ne pas effacer un n° en cours de saisie
+  const l=facTodo();
+  $("fac-title").textContent="Factures à faire ("+l.length+")";
+  $("fac-sum").textContent=l.length?"Total "+eur(l.reduce((t,f)=>t+paidTotal(f),0))+" TVAC. Une fois la facture créée, note son numéro ici.":"Tout est facturé ✔";
+  $("fac-copy").disabled=!l.length;
+  $("fac-list").innerHTML=l.map(f=>`<div data-fac="${esc(f.id)}"><div><b>${esc(f.company||f.name||"Client")}</b> · ${eur(paidTotal(f))} · ${esc(ficheNo(f))}</div><div class="wrap"><input type="text" id="fac-${esc(f.id)}" aria-label="N° de facture pour ${esc(f.company||f.name||"client")}" placeholder="N° facture, ex. 2027-001" style="flex:1;min-width:150px"><button type="button" class="small" data-facok="${esc(f.id)}">Facturé ✔</button></div></div>`).join("");
+}
+$("fac-copy").onclick=()=>{
+  const l=facTodo(); if(!l.length) return;
+  const t="Prépare ces "+l.length+" facture(s) Bike Trott Store dans Accountable. Vérifie d'abord qu'aucun numéro de bon n'est déjà facturé, puis montre-moi la liste avant de créer.\n\n"+l.map(facText).join("\n\n---\n\n");
+  navigator.clipboard.writeText(t).then(()=>toast("📋 "+l.length+" facture(s) copiée(s). Colle dans Claude")).catch(()=>prompt("Copie ce texte :",t));
+};
+$("fac-list").addEventListener("click",async ev=>{
+  const b=ev.target.closest("[data-facok]"); if(!b||!seeTotals) return;
+  const i=$("fac-"+b.dataset.facok), v=i.value.trim(); if(!/\d/.test(v)){ i.focus(); toast("Écris d'abord le numéro de la facture"); return; }
+  b.disabled=true; b.focus();
+  try{ await updateDoc(doc(col,b.dataset.facok),{accNo:v,accAt:Date.now(),lastBy:me||""}); i.value=""; toast("✅ Facture "+v+" notée"); render(); }catch(e){ b.disabled=false; fail(e); }
+});
 function copyAcc(f){
   const ttc=num(f.price), ht=ttc!=null?Math.round(ttc/1.21*100)/100:null, tv=ttc!=null?Math.round((ttc-ht)*100)/100:null;
   const t=[
