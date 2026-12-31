@@ -2140,7 +2140,9 @@ document.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.clo
 // Factures à faire : fiches terminées et entièrement payées, sans n° de facture Accountable.
 const FAC_DEPUIS=new Date(2027,0,1).getTime(); // rien avant cette date : déjà facturé à la main
 const facPaidAt=f=>Math.max(0,...PAYS(f).map(p=>p.at||0));
-function facTodo(){
+// Facture : payé uniquement par carte.
+const facTodo=()=>facAll().filter(f=>!(num(f.paidCash)>0));
+function facAll(){
   return fiches.filter(f=>{ const paid=paidTotal(f), pr=num(f.price);
     return !f.accNo&&f.status==="termine"&&paid>0&&(pr==null||paid>=pr-0.001)&&facPaidAt(f)>=FAC_DEPUIS; })
     .sort((a,b)=>facPaidAt(a)-facPaidAt(b));
@@ -2160,8 +2162,8 @@ function facRender(){
   const p=$("fac-panel"); p.hidden=!seeTotals||!loaded; if(p.hidden){ $("fac-list").innerHTML=""; $("fac-sum").textContent=""; return; }
   if($("fac-list").contains(document.activeElement)&&document.activeElement.value) return; // ne pas effacer un n° en cours de saisie
   const l=facTodo();
-  $("fac-title").textContent="Factures à faire ("+l.length+")";
-  $("fac-sum").textContent=l.length?"Total "+eur(l.reduce((t,f)=>t+paidTotal(f),0))+" TVAC. Une fois la facture créée, note son numéro ici.":"Tout est facturé ✔";
+  $("fac-title").textContent="Factures à faire, payées par carte ("+l.length+")";
+  $("fac-sum").textContent=l.length?"Total "+eur(l.reduce((t,f)=>t+paidTotal(f),0))+" TVAC. Une fois la facture créée, note son numéro ici.":"Tous les paiements par carte sont facturés ✔";
   $("fac-copy").disabled=!l.length;
   $("fac-list").innerHTML=l.map(f=>`<div data-fac="${esc(f.id)}"><div><b>${esc(f.company||f.name||"Client")}</b> · ${eur(paidTotal(f))} · ${esc(ficheNo(f))}</div><div class="wrap"><input type="text" id="fac-${esc(f.id)}" aria-label="N° de facture pour ${esc(f.company||f.name||"client")}" placeholder="N° facture, ex. 2027-001" style="flex:1;min-width:150px"><button type="button" class="small" data-facok="${esc(f.id)}">Facturé ✔</button></div></div>`).join("");
 }
